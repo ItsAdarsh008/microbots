@@ -25,7 +25,7 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 | `css/site.css` | The theme. Its header comment states the rules. |
 | `skeletons.html` | Design notes: the theme, and four layouts for the in-depth part. Not linked from the page. |
 | `demos/sandbox/` | The linking sandbox, copied from `linking/sandbox/index.html` on `main`, plus one line that loads `demos/embed-sandbox.js`. |
-| `demos/lizard/` | The particle demo, copied from `phase3/npa/web/` on `phase3-npa-particle-nca` (own weights only), plus one line that loads `demos/embed-lizard.js`. |
+| `demos/lizard/` | The particle demo, copied from `phase3/npa/web/` on `phase3-npa-particle-nca` (own weights only), plus one line that loads `demos/embed-lizard.js`. **Changed from the original:** the simulation runs in `worker.js`, and `index.html` only draws the frames it sends back. One step takes ~20 ms, and on the page's thread it made the whole site stutter. |
 | `demos/embed-*.js` | Turn each demo into a bare stage when its URL has `?embed`: hide the panels, restyle, take commands from the page, report numbers back. They press the demos' own controls; the simulations are unchanged. Without `?embed` they do nothing. |
 | `data/swarm-*.js` | Recorded swarm runs, from `pitch/data/swarm.js` on `pitch-3d`, split by where they are used: `top` (six shapes for the hero), `more` (the 24 unseen shapes and the cut-and-refill run), `pucks` (the 40-bot run). |
 | `media/` | Clips and images. `hero-arch*.mp4` is a frame-by-frame recording of the embedded sandbox (902-bot arch: build, cut, repair). |
@@ -49,12 +49,13 @@ printf '
 <script src="../embed-sandbox.js"></script>
 ' >> site/demos/sandbox/index.html
 
-for f in index.html npa.js target.js weights/ours.js; do
+for f in npa.js target.js weights/ours.js; do
   git show origin/phase3-npa-particle-nca:phase3/npa/web/$f > site/demos/lizard/$f
 done
-# then add this line just before </body> in site/demos/lizard/index.html:
-#   <script src="../embed-lizard.js"></script>
 ```
+
+Don't copy the lizard's `index.html` over: the site's version hands the simulation to `worker.js` (see the table above).
+If the original's page changes, carry those changes across by hand.
 
 `embed-sandbox.js` reaches into the sandbox by name (`scene`, `cubes`, `sun`, `tick`, `pickShape`, the control ids).
 If those are renamed in the sandbox, update the embed script to match.

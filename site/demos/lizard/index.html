@@ -143,7 +143,10 @@
   }
 
   // ---- state -----------------------------------------------------------------
-  let model, swarm, paused = false, wipe = null, tool = "erase";
+  // the swarm itself runs in worker.js (one step is ~20 ms); this page keeps its latest frame and draws it
+  const worker = new Worker("worker.js");
+  let model, S = null, fresh = false, paused = false, tool = "erase";
+  const post = (m) => worker.postMessage(m);
   const view = 1.0;                            // the canvas shows [-view, view] in both directions
   const rgb = [0, 0, 0];
   const counts = [1024, 2048, 4096, 8192];
@@ -155,19 +158,19 @@
     model = models[name];
     n = n || model.particles || 4096;
     $("count").value = String(n);
-    swarm = new NPA.Swarm(model, n, { eps: model.eps });
+    post({ cmd: "load", name, n });
     $("model-note").textContent = model.note || "";
     $("model-note").classList.toggle("warn", n !== (model.particles || 4096));
     if (n !== (model.particles || 4096)) $("model-note").textContent += ` Trained at ${model.particles || 4096} particles; ${n} is an experiment.`;
   }
   $("model").onchange = () => load($("model").value);
   $("count").onchange = () => load($("model").value, parseInt($("count").value, 10));
-  $("reset").onclick = () => swarm.reseed();
-  $("play").onclick = () => { paused = !paused; $("play").textContent = paused ? "Play" : "Pause"; };
+  $("reset").onclick = () => post({ cmd: "reseed" });
+  $("play").onclick = () => { paused = !paused; post({ cmd: "pause", on: paused }); $("play").textContent = paused ? "Play" : "Pause"; };
   // one-click damage, applied between steps. Landmarks are found on the swarm itself, so they work wherever it sits.
-  $("wipe").onclick = () => { wipe = () => { const [x, y] = swarm.landmark("head"); swarm.erase(x, y, 0.3); }; };
-  $("cut-tail").onclick = () => { wipe = () => { const [x, y] = swarm.landmark("tail"); swarm.remove(x, y, 0.25); }; };
-  $("rip-foot").onclick = () => { wipe = () => { const [x, y] = swarm.landmark("left"); swarm.drag(x, y, 0.2, -0.3, 0); }; };
+  $("wipe").onclick = () => post({ cmd: "damage", what: "head" });
+  $("cut-tail").onclick = () => post({ cmd: "damage", what: "tail" });
+  $("rip-foot").onclick = () => post({ cmd: "damage", what: "foot" });
   const TOOLS = {
     erase: ["drag to erase", "Wipes the state of the particles under it, like the damage the swarm was trained on. They stay where they are."],
     cut: ["drag to cut", "Deletes the particles under it for good. The swarm cannot make new ones, so the rest has to spread out to refill the shape."],
@@ -181,7 +184,7 @@
     };
   });
   $("tool-note").textContent = TOOLS.erase[1];
-  $("speed").oninput = () => { $("speedv").textContent = $("speed").value; };
+  $("speed").oninput = () => { $("speedv").textContent = $("speed").value; post({ cmd: "speed", value: +$("speed").value }); };
   $("brush").oninput = () => { $("brushv").textContent = Number($("brush").value).toFixed(2); };
   $("speed").oninput(); $("brush").oninput();
 
@@ -193,9 +196,9 @@
   };
   const use = (p, from) => {
     const r = +$("brush").value;
-    if (tool === "erase") swarm.erase(p[0], p[1], r);
-    else if (tool === "cut") swarm.remove(p[0], p[1], r);
-    else if (from) swarm.drag(from[0], from[1], r, p[0] - from[0], p[1] - from[1]);
+    if (tool === "erase") post({ cmd: "erase", x: p[0], y: p[1], r });
+    else if (tool === "cut") post({ cmd: "remove", x: p[0], y: p[1], r });
+    else if (from) post({ cmd: "drag", x: from[0], y: from[1], r, dx: p[0] - from[0], dy: p[1] - from[1] });
   };
   canvas.addEventListener("pointerdown", (e) => { canvas.setPointerCapture(e.pointerId); pointer = toWorld(e); use(pointer, null); });
   canvas.addEventListener("pointermove", (e) => { const p = toWorld(e); if (e.buttons) use(p, pointer); pointer = p; });
@@ -204,19 +207,19 @@
   // ---- drawing -----------------------------------------------------------------
   function centroid() {
     let cx = 0, cy = 0;
-    for (let i = 0; i < swarm.n; i++) { cx += swarm.x[2 * i]; cy += swarm.x[2 * i + 1]; }
-    return [cx / swarm.n, cy / swarm.n];
+    for (let i = 0; i < S.n; i++) { cx += S.x[2 * i]; cy += S.x[2 * i + 1]; }
+    return [cx / S.n, cy / S.n];
   }
 
   // how well does the swarm's footprint overlap the target's, after lining up their centres?
   function iou(c) {
     const seen = new Uint16Array(GRID * GRID);
-    for (let i = 0; i < swarm.n; i++) {
-      const wx = swarm.x[2 * i] - c[0] + T.centroid[0], wy = swarm.x[2 * i + 1] - c[1] + T.centroid[1];
+    for (let i = 0; i < S.n; i++) {
+      const wx = S.x[2 * i] - c[0] + T.centroid[0], wy = S.x[2 * i + 1] - c[1] + T.centroid[1];
       const gc = Math.floor((wx + 1) / 2 * GRID), gr = Math.floor((1 - wy) / 2 * GRID);
       if (gc >= 0 && gr >= 0 && gc < GRID && gr < GRID) seen[gr * GRID + gc]++;
     }
-    const need = Math.max(1, 0.3 * swarm.n / targetCells);   // "filled" means a fair share of particles
+    const need = Math.max(1, 0.3 * S.n / targetCells);   // "filled" means a fair share of particles
     let both = 0, either = 0;
     for (let k = 0; k < GRID * GRID; k++) {
       const a = seen[k] >= need, b = tFill[k] === 1;
@@ -239,11 +242,10 @@
       ctx.drawImage(ghost, left, top, 2 * scale, 2 * scale);
       ctx.globalAlpha = 1;
     }
-    const r = Math.max(1.4, scale * 0.0095 * Math.sqrt(4096 / swarm.n));
-    for (let i = 0; i < swarm.n; i++) {
-      NPA.colour(swarm.s, i, rgb);
-      ctx.fillStyle = `rgb(${rgb[0]},${rgb[1]},${rgb[2]})`;
-      ctx.fillRect((swarm.x[2 * i] + view) * scale - r, (view - swarm.x[2 * i + 1]) * scale - r, 2 * r, 2 * r);
+    const r = Math.max(1.4, scale * 0.0095 * Math.sqrt(4096 / S.n0)), X = S.x, C3 = S.rgb;
+    for (let i = 0; i < S.n; i++) {
+      ctx.fillStyle = `rgb(${C3[3 * i]},${C3[3 * i + 1]},${C3[3 * i + 2]})`;
+      ctx.fillRect((X[2 * i] + view) * scale - r, (view - X[2 * i + 1]) * scale - r, 2 * r, 2 * r);
     }
     if (pointer) {
       ctx.strokeStyle = "rgba(255,255,255,0.7)"; ctx.lineWidth = 1.5;
@@ -252,24 +254,21 @@
     return c;
   }
 
-  // ---- main loop: run as many steps as the speed setting asks for, within a time budget ------
-  let last = performance.now(), owed = 0, rateSteps = 0, rateT = last, uiT = 0;
+  // ---- main loop: draw the worker's latest frame, then ask for the next ------------------------
+  // the 'ack' goes out from inside requestAnimationFrame, so when this page stops drawing, the worker stops stepping
+  worker.onmessage = (e) => { S = e.data; fresh = true; };
+  let uiT = 0;
   function frame(now) {
-    const dt = Math.min(now - last, 100); last = now;
-    if (wipe) { wipe(); wipe = null; }
-    if (!paused) {
-      owed += dt / 1000 * +$("speed").value;
-      const budgetEnd = performance.now() + 14;     // never spend more than ~14 ms stepping per frame
-      while (owed >= 1 && performance.now() < budgetEnd) { swarm.step(); owed--; rateSteps++; }
-      if (owed > 4) owed = 4;                       // too slow for the requested speed: do not pile up
-    }
-    const c = draw();
-    if (now - uiT > 250) {
-      uiT = now;
-      $("s-step").textContent = swarm.steps;
-      $("s-n").textContent = swarm.n === swarm.n0 ? swarm.n.toLocaleString() : `${swarm.n.toLocaleString()} of ${swarm.n0.toLocaleString()}`;
-      $("s-iou").textContent = (iou(c) * 100).toFixed(0) + "%";
-      if (now - rateT > 1000) { $("s-rate").textContent = (rateSteps * 1000 / (now - rateT)).toFixed(0) + " steps/s"; rateSteps = 0; rateT = now; }
+    if (S && (fresh || pointer)) {
+      const c = draw();
+      if (fresh) { fresh = false; post({ cmd: "ack" }); }
+      if (now - uiT > 250) {
+        uiT = now;
+        $("s-step").textContent = S.steps;
+        $("s-n").textContent = S.n === S.n0 ? S.n.toLocaleString() : `${S.n.toLocaleString()} of ${S.n0.toLocaleString()}`;
+        $("s-iou").textContent = (iou(c) * 100).toFixed(0) + "%";
+        $("s-rate").textContent = S.rate + " steps/s";
+      }
     }
     requestAnimationFrame(frame);
   }

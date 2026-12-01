@@ -1,13 +1,15 @@
-/* The footer: 121 square bots that assemble into the name, scatter when the pointer comes near, and put themselves back.
-   A toy with springs, not one of the simulators.
+/* The name, as square bots that assemble, scatter when the pointer comes near, and put themselves back.
+   A toy with springs, not one of the simulators. Used twice: the footer, and the wordmark in the hero.
 
-   MBFooter.mount(canvas) */
+   MBFooter.mount(canvas)                      the footer: fills the canvas width, sets its own height
+   MBFooter.mount(canvas, { fit, rest })       laid over an element (the hero's h1): letters fill fit's box,
+                                               the canvas (styled larger than fit) is room to scatter into */
 
 window.MBFooter = (function () {
   'use strict';
 
   const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const REST = '#ECEEF2', MOVE = '#F26A1B';
+  const MOVE = '#F26A1B';
 
   /* the letters, drawn on a grid nine cells tall */
   const G = {
@@ -30,24 +32,35 @@ window.MBFooter = (function () {
     return { cells: out, w: x - 2 };
   }
 
-  function mount(canvas) {
-    const ctx = canvas.getContext('2d');
+  function mount(canvas, opt) {
+    opt = opt || {};
+    const ctx = canvas.getContext('2d'), REST = opt.rest || '#ECEEF2', fit = opt.fit;
     let bots = [], pitch = 10, W = 0, H = 0, dpr = 1, raf = 0, last = 0, visible = false, started = false;
     const ptr = { x: -1e4, y: -1e4, on: false };
 
     function layout() {
       const box = canvas.getBoundingClientRect();
       dpr = Math.min(2, window.devicePixelRatio || 1);
-      const lines = box.width < 640 ? ['micro', 'bots'] : ['microbots'];
-      const parts = lines.map(cells), cols = Math.max.apply(null, parts.map(p => p.w));
-      pitch = box.width / (cols + 2);
-      const rows = lines.length * 9 + (lines.length - 1) * 2 + 5;          /* room above and below to scatter into */
-      canvas.style.height = Math.round(rows * pitch) + 'px';
+      let lines, parts, cols, rows, ox, oy;
+      if (fit) {                                   /* letters fill the element underneath; the canvas around it is spare room */
+        const f = fit.getBoundingClientRect();
+        lines = ['microbots']; parts = lines.map(cells); cols = parts[0].w;
+        pitch = f.width / cols;
+        ox = f.left - box.left + 0.5 * pitch; oy = f.top - box.top + (f.height - 9 * pitch) / 2 + 0.5 * pitch;
+        rows = box.height / pitch;
+      } else {
+        lines = box.width < 640 ? ['micro', 'bots'] : ['microbots'];
+        parts = lines.map(cells); cols = Math.max.apply(null, parts.map(p => p.w));
+        pitch = box.width / (cols + 2);
+        rows = lines.length * 9 + (lines.length - 1) * 2 + 5;               /* room above and below to scatter into */
+        canvas.style.height = Math.round(rows * pitch) + 'px';
+        ox = 1.5 * pitch; oy = 2.5 * pitch;
+      }
       W = Math.round(box.width * dpr); H = Math.round(rows * pitch * dpr);
       canvas.width = W; canvas.height = H;
       const homes = [];
       parts.forEach(function (p, li) {
-        p.cells.forEach(function (c) { homes.push([(c[0] + 1.5) * pitch, (c[1] + 2.5 + li * 11) * pitch]); });
+        p.cells.forEach(function (c) { homes.push([ox + c[0] * pitch, oy + (c[1] + li * 11) * pitch]); });
       });
       bots = homes.map(function (h, i) {
         const old = bots[i];

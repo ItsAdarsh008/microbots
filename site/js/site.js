@@ -375,6 +375,31 @@
     });
   }
 
+  /* the bar's links follow your reading: the section you're in gets a line that fills as you go through it.
+     A link's section runs from its target to the next link's target (Simulators covers the lizard and the 2D swarm). */
+  (function () {
+    const links = $$('.bar-nav a[href^="#"]').map(function (a) { return { a: a, t: $(a.getAttribute('href')) }; }).filter(function (l) { return l.t; });
+    if (!links.length) return;
+    links.forEach(function (l) { l.a.dataset.spy = ''; });
+    let queued = false;
+    function update() {
+      queued = false;
+      const y = window.scrollY + window.innerHeight * 0.35, end = document.documentElement.scrollHeight;
+      links.forEach(function (l, i) {
+        const top = l.t.getBoundingClientRect().top + window.scrollY;
+        const next = links[i + 1] ? links[i + 1].t.getBoundingClientRect().top + window.scrollY : end;
+        const lastStop = links[i + 1] ? next : end - window.innerHeight * 0.65;   /* the last one fills when the page bottoms out */
+        const on = y >= top && y < next;
+        if (on) l.a.setAttribute('aria-current', 'true'); else l.a.removeAttribute('aria-current');
+        l.a.style.setProperty('--read', on ? Math.min(1, Math.max(0, (y - top) / Math.max(1, lastStop - top))).toFixed(3) : 0);
+      });
+    }
+    function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+    window.addEventListener('scroll', queue, { passive: true });
+    window.addEventListener('resize', queue);
+    update();
+  })();
+
   /* the bar's wordmark stays hidden while the big one in the hero is on screen */
   (function () {
     const bar = $('.bar'), mark = $('#wordmark');
@@ -383,6 +408,13 @@
   })();
 
   if (window.MBFooter && $('#foot-bots')) window.MBFooter.mount($('#foot-bots'));
+  (function () {                                   /* the hero's wordmark: the same bots, dark on paper */
+    const h1 = $('#wordmark');
+    if (!window.MBFooter || !h1) return;
+    const c = el('canvas', 'word-bots'); c.setAttribute('aria-hidden', 'true');
+    h1.appendChild(c); h1.classList.add('has-bots');
+    window.MBFooter.mount(c, { fit: h1, rest: '#15171B' });
+  })();
 
   renderNotebook();
   renderResearch();

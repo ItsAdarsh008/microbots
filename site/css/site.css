@@ -118,8 +118,15 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .bar-mark { font-size: 34px; text-decoration: none; padding-top: 2px; transition: opacity 160ms; }
 .bar.at-top .bar-mark { opacity: 0; pointer-events: none; }      /* the hero already says it */
 .bar-nav { display: flex; gap: clamp(14px, 2.2vw, 30px); font-size: 15px; font-weight: 500; }
-.bar-nav a { text-decoration: none; padding: 6px 0; }
+.bar-nav a { position: relative; text-decoration: none; padding: 6px 0; }
 .bar-nav a:hover { text-decoration: underline; text-decoration-thickness: 2px; }
+/* the section you're in: a line under its link that fills as you read through it (js/site.js sets --read) */
+.bar-nav a[data-spy]::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink);
+  transform: scaleX(var(--read, 0)); transform-origin: left; opacity: 0; transition: opacity 160ms;
+}
+.bar-nav a[aria-current="true"]::after { opacity: 1; }
+.bar-nav a[aria-current="true"]:hover { text-decoration: none; }
 
 /* ================================ hero ================================ */
 .hero { position: relative; height: calc(100svh - var(--bar)); min-height: 600px; max-height: 1040px; overflow: hidden; background: var(--paper); }
@@ -133,7 +140,9 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .is-live .hero-live { opacity: 1; pointer-events: auto; }
 .is-live .hero-clip { visibility: hidden; }
 .hero-copy { position: absolute; left: var(--gutter); top: clamp(18px, 5vh, 56px); pointer-events: none; }
-.wordmark { font-size: clamp(72px, 11vw, 184px); line-height: 0.8; margin-left: -0.03em; }
+.wordmark { position: relative; width: max-content; font-size: clamp(72px, 11vw, 184px); line-height: 0.8; margin-left: -0.03em; }
+.wordmark.has-bots { color: transparent; }          /* the text stays for readers and search; bots draw it (js/footer.js) */
+.word-bots { position: absolute; left: -8%; top: -50%; width: 116%; max-width: none; height: 200%; pointer-events: auto; cursor: crosshair; touch-action: pan-y; }
 .hero-switch { position: absolute; z-index: 2; top: clamp(12px, 2.4vh, 22px); right: var(--gutter); display: grid; grid-template-columns: auto auto; gap: 2px 2px; }
 .hero-switch button {
   display: flex; align-items: center; gap: 6px; padding: 5px 8px; border: 0; background: transparent; cursor: pointer;
@@ -151,7 +160,8 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 .hero-rule { display: flex; align-items: flex-end; gap: 28px; margin-top: 18px; }       /* what that means, drawn: not a boss, a mesh */
 .pic { margin: 0; display: grid; gap: 7px; font-size: 13.5px; line-height: 1.2; font-weight: 500; color: var(--ink-2); }
-.pic svg { width: 104px; height: 70px; overflow: visible; }
+.pic svg { width: clamp(136px, 11vw, 160px); height: auto; aspect-ratio: 16 / 9; overflow: visible; }
+.pic small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
 .hero-dock {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 3.2vh, 30px);
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; pointer-events: none;

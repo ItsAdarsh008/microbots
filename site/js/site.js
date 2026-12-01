@@ -411,9 +411,14 @@
   (function () {                                   /* the hero's wordmark: the same bots, dark on paper */
     const h1 = $('#wordmark');
     if (!window.MBFooter || !h1) return;
-    const c = el('canvas', 'word-bots'); c.setAttribute('aria-hidden', 'true');
-    h1.appendChild(c); h1.classList.add('has-bots');
-    window.MBFooter.mount(c, { fit: h1, rest: '#15171B' });
+    /* swap the text for bots only once the font is in: the bots take their size from the text's box,
+       and laying them out on the fallback font first made them jump */
+    const swap = function () {
+      const c = el('canvas', 'word-bots'); c.setAttribute('aria-hidden', 'true');
+      h1.appendChild(c); h1.classList.add('has-bots');
+      window.MBFooter.mount(c, { fit: h1, rest: '#15171B' });
+    };
+    if (document.fonts && document.fonts.load) document.fonts.load('350 100px Handjet').then(swap, swap); else swap();
   })();
 
   renderNotebook();

@@ -35,6 +35,8 @@ window.MBFooter = (function () {
   function mount(canvas, opt) {
     opt = opt || {};
     const ctx = canvas.getContext('2d'), REST = opt.rest || '#ECEEF2', fit = opt.fit;
+    /* laid over the hero (fit), the bots start in place and stay close to home: a ripple, not an explosion */
+    const intro = !fit, pushR = fit ? 3.4 : 4.2, push = fit ? 3200 : 9000, leash = fit ? 1.8 : Infinity;
     let bots = [], pitch = 10, W = 0, H = 0, dpr = 1, raf = 0, last = 0, visible = false, started = false;
     const ptr = { x: -1e4, y: -1e4, on: false };
 
@@ -71,12 +73,12 @@ window.MBFooter = (function () {
           wait: h[0] / box.width * 0.9 + Math.random() * 0.25                /* assemble left to right */
         };
       });
-      if (reduced) bots.forEach(function (b) { b.x = b.hx; b.y = b.hy; });
+      if (reduced || !intro) bots.forEach(function (b) { b.x = b.hx; b.y = b.hy; b.wait = 0; });
       draw();
     }
 
     function step(dt) {
-      const k = 46, damp = 13.5, R = Math.max(70, pitch * 4.2), R2 = R * R;
+      const k = 46, damp = 13.5, R = fit ? pitch * pushR : Math.max(70, pitch * pushR), R2 = R * R, L = leash * pitch;
       let moving = false;
       for (let i = 0; i < bots.length; i++) {
         const b = bots[i];
@@ -84,9 +86,13 @@ window.MBFooter = (function () {
         let ax = (b.hx - b.x) * k - b.vx * damp, ay = (b.hy - b.y) * k - b.vy * damp;
         if (ptr.on) {
           const dx = b.x - ptr.x, dy = b.y - ptr.y, d2 = dx * dx + dy * dy;
-          if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R); ax += dx / d * f * f * 9000; ay += dy / d * f * f * 9000; }
+          if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R); ax += dx / d * f * f * push; ay += dy / d * f * f * push; }
         }
         b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (L < Infinity) {                        /* on a leash: never further than L from home */
+          const ox = b.x - b.hx, oy = b.y - b.hy, o = Math.hypot(ox, oy);
+          if (o > L) { b.x = b.hx + ox / o * L; b.y = b.hy + oy / o * L; b.vx *= 0.5; b.vy *= 0.5; }
+        }
         if (Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > 0.6) moving = true;
       }
       return moving;

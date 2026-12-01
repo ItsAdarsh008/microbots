@@ -92,7 +92,26 @@
       bar.classList.add('is-running');
       timer = setTimeout(function () { show(scene === '3d' ? '2d' : '3d'); }, DUR[scene]);
     }
+    /* coming back to 3D, its clip or simulator has been asleep, and its first frames are slow (the video decoder
+       restarts from a keyframe, the simulator re-renders its shadows). Wake it while the 2D scene is still showing
+       and still moving, and fade across once it is actually running, or after 400 ms at most. */
+    let warming = 0, ticket = 0;
     function show(next) {
+      clearTimeout(warming);
+      const mine = ++ticket;                        /* a newer switch (say, straight back to 2D) cancels this one */
+      if (next === '3d' && scene === '2d' && visible && !reduced) {
+        const go = function () { if (mine !== ticket) return; ticket++; clearTimeout(warming); flip(next); };
+        if (mode === 'live') { send('wake'); warming = setTimeout(go, 180); return; }
+        if (clip) {
+          clip.addEventListener('playing', function () { setTimeout(go, 60); }, { once: true });
+          const p = clip.play(); if (p && p.catch) p.catch(go);
+        }
+        warming = setTimeout(go, 400);
+        return;
+      }
+      flip(next);
+    }
+    function flip(next) {
       scene = next; hero.dataset.scene = next;
       paint(); run(); schedule();
     }

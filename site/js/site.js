@@ -1,0 +1,392 @@
+/* Wires the page together:
+   - smooth scrolling (Lenis)
+   - the hero: switches between the 3D simulator and the 2D swarm. The 3D side is a recorded clip,
+     replaced by the live simulator when the browser can run it smoothly
+   - the lizard: the live particle swarm, loaded when it comes near the screen
+   - recorded swarm playback, and the carrying story that changes scene as you scroll
+   - the lab notebook and reading list, built from js/content.js */
+
+(function () {
+  'use strict';
+
+  const MB = window.MB;
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
+
+  function el(tag, cls, html) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (html !== undefined) e.innerHTML = html;
+    return e;
+  }
+  function onScreen(node, fn, margin) {          /* fn(true|false) as the node enters and leaves the screen */
+    if (!('IntersectionObserver' in window)) { fn(true); return; }
+    new IntersectionObserver(function (es) { fn(es[0].isIntersecting); }, { rootMargin: margin || '0px' }).observe(node);
+  }
+
+  /* ========================================================= smooth scroll */
+  let lenis = null;
+  if (window.Lenis && !reduced) {
+    try { lenis = new window.Lenis({ autoRaf: true, anchors: { offset: -60 } }); } catch (e) { lenis = null; }
+  }
+  /* the live simulators sit in frames, which swallow the wheel: they pass it up, and it scrolls the page from here */
+  function wheelFromFrame(dy) {
+    if (lenis) lenis.scrollTo(Math.max(0, lenis.targetScroll + dy), { lerp: 0.12 });
+    else window.scrollBy(0, dy);
+  }
+
+  /* ================================================================== hero */
+  const SHAPE = { 'emoji star': 'Star', 'emoji snowflake': 'Snowflake', 'emoji ring': 'Ring', 'emoji bone': 'Bone', 'held-out #5': 'Flower', 'held-out #17': 'Crescent' };
+  const BUILD = { arch: 'Arch', dome: 'Dome', bridge: 'Bridge', spiral: 'Staircase', pyramid: 'Pyramid', text: 'Your word', k: 'Letter K', table: 'Table', short: 'Short bridge', wall: 'Wall', smallarch: 'Small arch', tower: 'Tower', truss: 'Truss bridge' };
+
+  function wireHero() {
+    const hero = $('#build'), stage = $('#hero-stage'), clip = $('#hero-clip'), go = $('#go-live'), liveBox = $('#controls-live');
+    if (!hero) return;
+    const doing = $('#hud-doing'), shape = $('#hud-shape'), botsN = $('#hud-bots'), liveOnly = $$('.live-only', hero), bar = $('.switch-bar', hero);
+    const desktop = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
+    const DUR = { '3d': 12000, '2d': 10600 };
+    let frame = null, mode = 'clip', good = 0, reports = 0, visible = true;
+    let scene = '3d', auto = !reduced, timer = 0, shapeNow = '';
+    let flat = null, last3d = null;
+
+    /* ---- the 2D scene: recorded swarm, drawn as bots on the same floor ---- */
+    const flatCanvas = $('#hero-2d');
+    if (flatCanvas && window.MBSwarm) {
+      flat = window.MBSwarm.mount(flatCanvas, 'hero', {
+        dot: '#15171B', accent: '#F26A1B', floor: true, cx: desktop ? 0.62 : 0.5, cy: desktop ? 0.49 : 0.5, scale: desktop ? 0.42 : 0.5,
+        onShape: function (name) { shapeNow = SHAPE[name] || name; if (scene === '2d') paint(); }
+      });
+      flat.setPaused(true);
+    }
+
+    function send(cmd, value) { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ mb: 'cmd', cmd: cmd, value: value }, '*'); }
+    function playClip(on) {
+      if (!clip) return;
+      if (on && !reduced) { const p = clip.play(); if (p && p.catch) p.catch(function () {}); } else clip.pause();
+    }
+    /* run whichever scene is showing, and only while the hero is on screen */
+    function run() {
+      const on3 = visible && scene === '3d', on2 = visible && scene === '2d';
+      if (mode === 'live') { send(on3 ? 'wake' : 'sleep'); playClip(false); } else playClip(on3);
+      if (flat) flat.setPaused(!on2);
+    }
+    function paint() {
+      $$('[data-scene]', $('.hero-switch')).forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.scene === scene)); });
+      if (scene === '2d') {
+        botsN.textContent = '256'; doing.textContent = 'shape'; shape.textContent = shapeNow || 'Star';
+      } else if (mode === 'live' && last3d) {
+        botsN.textContent = last3d.bots.toLocaleString();
+        doing.textContent = (last3d.title || 'building').replace(/ \(.*$/, '').toLowerCase(); shape.textContent = BUILD[last3d.shape] || last3d.shape;
+      } else {
+        botsN.textContent = '902'; doing.textContent = 'shape'; shape.textContent = 'Arch';
+      }
+    }
+    function schedule() {
+      clearTimeout(timer);
+      bar.classList.remove('is-running');
+      if (!auto || !visible) { bar.classList.toggle('is-off', !auto); return; }
+      bar.style.setProperty('--dur', DUR[scene] + 'ms');
+      void bar.offsetWidth;                       /* restart the progress line */
+      bar.classList.add('is-running');
+      timer = setTimeout(function () { show(scene === '3d' ? '2d' : '3d'); }, DUR[scene]);
+    }
+    function show(next) {
+      scene = next; hero.dataset.scene = next;
+      paint(); run(); schedule();
+    }
+    function takeOver() { if (auto) { auto = false; schedule(); } }     /* once someone drives, stop switching for them */
+
+    $$('[data-scene]', $('.hero-switch')).forEach(function (b) {
+      b.addEventListener('click', function () { takeOver(); show(b.dataset.scene); });
+    });
+    stage.addEventListener('pointerdown', takeOver);
+    onScreen(hero, function (v) { visible = v; run(); schedule(); });
+
+    /* ---- the 3D scene: clip first, the live simulator when it can keep up ---- */
+    function load() {
+      if (frame) return;
+      frame = el('iframe', 'hero-live');
+      frame.src = 'demos/sandbox/index.html?embed&bg=%23F3F4F6';
+      frame.title = 'The 3D simulator, running live';
+      $('.scene-3d', stage).appendChild(frame);
+    }
+    function goLive() {
+      if (mode === 'live') return;
+      mode = 'live';
+      stage.classList.add('is-live');
+      go.hidden = true; liveBox.hidden = false; liveOnly.forEach(function (d) { d.hidden = false; });
+      paint(); run();
+    }
+    window.addEventListener('message', function (e) {
+      const m = e.data;
+      if (!m || m.mb !== 'sandbox' || !frame || e.source !== frame.contentWindow) return;
+      if (m.state === 'wheel') return wheelFromFrame(m.dy);
+      if (m.state === 'touched') return takeOver();
+      if (m.state === 'failed') { mode = 'failed'; go.hidden = true; return; }
+      if (mode === 'testing') {                  /* is this browser fast enough to swap the clip for the real thing? */
+        reports++;
+        if (m.frames > 20 && m.fps >= 30) good++; else if (m.frames > 20) good = 0;
+        if (good >= 4) goLive();
+        else if (reports > 36) { mode = 'clip'; send('sleep'); }
+      }
+      if (mode !== 'live') return;
+      last3d = m;
+      if (scene !== '3d') return;
+      paint();
+      $('#hud-fill').textContent = m.fill;
+      $('#hud-attached').textContent = m.attached;
+      $$('[data-shape]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.shape === m.shape)); });
+      $$('[data-brain]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.brain === m.brain)); });
+      $$('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === m.look)); });
+    });
+
+    go.addEventListener('click', function () {
+      takeOver();
+      if (scene !== '3d') show('3d');
+      if (!frame) { load(); frame.addEventListener('load', function () { setTimeout(goLive, 400); }); }
+      else goLive();
+    });
+    function drive(sel, key, cmd) {
+      $$(sel).forEach(function (b) { b.addEventListener('click', function () { takeOver(); send(cmd, b.dataset[key]); }); });
+    }
+    drive('[data-shape]', 'shape', 'shape'); drive('[data-brain]', 'brain', 'brain'); drive('[data-look]', 'look', 'look');
+    $('#knock').addEventListener('click', function () { takeOver(); send('cut'); });
+    $('#word-form').addEventListener('submit', function (e) {
+      e.preventDefault(); takeOver();
+      const w = $('#word').value.trim();
+      if (w) send('text', w);
+    });
+
+    paint(); run(); schedule();
+    if (desktop && !reduced) { mode = 'testing'; load(); }      /* on a desktop, try the live simulator behind the clip */
+  }
+
+  /* ================================================================ lizard */
+  function wireLizard() {
+    const stage = $('#heal-stage');
+    if (!stage) return;
+    let frame = null, visible = false;
+    const send = function (cmd) { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ mb: 'cmd', cmd: cmd }, '*'); };
+    onScreen(stage, function (v) {
+      visible = v;
+      if (v && !frame) {
+        frame = el('iframe'); frame.src = stage.dataset.src; frame.title = 'The lizard: a live particle swarm';
+        stage.appendChild(frame);
+      } else send(v ? 'wake' : 'sleep');
+    }, '500px');
+    window.addEventListener('message', function (e) {
+      const m = e.data;
+      if (!m || m.mb !== 'lizard' || !frame || e.source !== frame.contentWindow) return;
+      if (m.state === 'wheel') return wheelFromFrame(m.dy);
+      if (m.state === 'ready' && !visible) send('sleep');
+      if (m.particles && m.particles !== '-') $('#liz-n').textContent = m.particles;
+      if (m.match && m.match !== '-') $('#liz-match').textContent = m.match;
+      if (m.step !== undefined) $('#liz-step').textContent = m.step;
+    });
+    $$('[data-lizard]').forEach(function (b) { b.addEventListener('click', function () { send(b.dataset.lizard); }); });
+  }
+
+  /* ================================================================ plates */
+  function plate(m) {
+    const fig = el('figure', 'plate' + (m.swarm || m.transport !== undefined ? ' plate-live' : ''));
+    const frame = el('div', 'plate-frame' + (m.blend ? ' is-blend' : ''));
+    frame.style.setProperty('--ratio', m.crop || m.ratio || (m.w && m.h ? m.w + '/' + m.h : '16/9'));
+    if (m.video) {
+      const v = el('video');
+      v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.poster = 'media/' + m.video + '.jpg';
+      v.setAttribute('aria-label', m.alt || '');
+      v.dataset.autoplay = '';
+      const s = el('source'); s.src = 'media/' + m.video + '.mp4'; s.type = 'video/mp4';
+      v.appendChild(s); frame.appendChild(v);
+    } else if (m.img) {
+      const i = el('img');
+      i.src = 'media/' + m.img; i.alt = m.alt || ''; i.loading = 'lazy'; i.decoding = 'async';
+      if (m.w) { i.width = m.w; i.height = m.h; }
+      if (m.pos) i.style.objectPosition = m.pos;
+      frame.appendChild(i);
+    } else if (m.swarm) {
+      const c = el('canvas');
+      c.setAttribute('role', 'img'); c.setAttribute('aria-label', m.alt || '');
+      c.dataset.swarm = m.swarm;
+      frame.appendChild(c);
+    } else if (m.transport !== undefined) {
+      const c = el('canvas');
+      c.setAttribute('role', 'img'); c.dataset.transport = String(m.transport);
+      frame.appendChild(c);
+    }
+    fig.appendChild(frame);
+    if (m.caption) fig.appendChild(el('figcaption', '', m.caption));
+    return fig;
+  }
+  function aside(label, text, snag) {
+    const a = el('aside', 'aside' + (snag ? ' is-snag' : ''));
+    a.appendChild(el('p', 'aside-label', label));
+    a.appendChild(el('p', '', text));
+    return a;
+  }
+
+  /* ============================================================== notebook */
+  const STATE = { stopped: 'Stopped', open: 'Still open' };
+  function entry(e) {
+    const state = e.state || 'done';
+    const art = el('article', 'entry is-' + state + (e.media ? ' has-media' : ''));
+    const head = el('header', 'entry-head');
+    const mark = el('span', 'mark' + (state === 'done' ? '' : ' is-' + state)); mark.setAttribute('aria-hidden', 'true');
+    head.appendChild(mark);
+    head.appendChild(el('h3', 'entry-title', e.title));
+    if (STATE[state]) head.appendChild(el('p', 'entry-state', STATE[state]));
+    art.appendChild(head);
+    if (e.media) art.appendChild(plate(e.media));
+    art.appendChild(el('p', 'entry-body', e.body));
+    if (e.stats && e.stats.length) {
+      const dl = el('dl', 'stats');
+      e.stats.forEach(function (s) {
+        const d = el('div', 'stat');
+        d.appendChild(el('dt', '', s[1])); d.appendChild(el('dd', '', s[0]));
+        dl.appendChild(d);
+      });
+      art.appendChild(dl);
+    }
+    if (e.note) art.appendChild(aside(e.note.label, e.note.text, false));
+    if (e.snag) art.appendChild(aside('What went wrong', e.snag, true));
+    if (e.links && e.links.length) {
+      const p = el('p', 'entry-links');
+      e.links.forEach(function (l) { const a = el('a', '', l[0]); a.href = l[1]; p.appendChild(a); });
+      art.appendChild(p);
+    }
+    return art;
+  }
+  function renderNotebook() {
+    const host = $('#days');
+    if (!host || !MB) return;
+    host.textContent = '';
+    MB.days.forEach(function (d) {
+      const sec = el('section', 'day' + (d.entries.length === 1 ? ' is-solo' : ''));
+      sec.setAttribute('aria-label', d.day ? d.month + ' ' + d.day : d.month);
+      const date = el('div', 'day-date');
+      if (d.day) { date.appendChild(el('p', 'day-month', d.month)); date.appendChild(el('p', 'day-num units', d.day)); }
+      else date.appendChild(el('p', 'day-num units is-word', d.month));
+      sec.appendChild(date);
+      const list = el('div', 'day-entries');
+      d.entries.forEach(function (e) { list.appendChild(entry(e)); });
+      sec.appendChild(list);
+      host.appendChild(sec);
+    });
+  }
+
+  /* ========================================================== reading list */
+  function renderResearch() {
+    const host = $('#reading');
+    if (!host || !MB) return;
+    MB.research.forEach(function (g) {
+      const sec = el('section', 'group'); sec.id = 'rs-' + g.id;
+      const head = el('div', 'group-head');
+      if (g.pic) head.appendChild(plate(g.pic));
+      head.appendChild(el('h3', '', g.title));
+      head.appendChild(el('p', '', g.lede));
+      sec.appendChild(head);
+      const list = el('ul', 'papers');
+      g.items.forEach(function (p) {
+        const li = el('li', 'paper');
+        const t = el('p', 'paper-title'); const a = el('a', '', p.t); a.href = p.u; t.appendChild(a);
+        li.appendChild(t);
+        li.appendChild(el('p', 'paper-by', p.a + '. ' + p.v + '.'));
+        li.appendChild(el('p', 'paper-what', p.d));
+        li.appendChild(el('p', 'paper-use', p.use));
+        list.appendChild(li);
+      });
+      sec.appendChild(list);
+      host.appendChild(sec);
+    });
+    const w = $('#watch');
+    if (w) MB.watch.forEach(function (x) {
+      const li = el('li'); const a = el('a', '', x[0]); a.href = x[2];
+      li.appendChild(a); li.appendChild(el('span', '', x[1]));
+      w.appendChild(li);
+    });
+  }
+
+  /* ============================================ clips, playback, animation */
+  function toggleButton(frame, isPaused, onToggle) {
+    const b = el('button', 'plate-toggle'); b.type = 'button';
+    const set = function (p) { b.textContent = p ? 'Play' : 'Pause'; frame.classList.toggle('is-paused', p); };
+    set(isPaused());
+    b.addEventListener('click', function () { onToggle(); set(isPaused()); });
+    frame.appendChild(b);
+    return set;
+  }
+  function wireVideos() {
+    const vids = $$('video[data-autoplay]');
+    vids.forEach(function (v) {
+      v.userPaused = reduced;
+      const set = toggleButton(v.parentNode, function () { return v.paused; }, function () {
+        if (v.paused) { v.userPaused = false; v.play().catch(function () {}); } else { v.userPaused = true; v.pause(); }
+      });
+      v.addEventListener('play', function () { set(false); });
+      v.addEventListener('pause', function () { set(true); });
+    });
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) {
+        const v = e.target;
+        if (e.isIntersecting && e.intersectionRatio >= 0.35) { if (!v.userPaused) v.play().catch(function () {}); }
+        else if (!v.paused) v.pause();
+      });
+    }, { threshold: [0, 0.35, 0.7] });
+    vids.forEach(function (v) { io.observe(v); });
+  }
+
+  const ON_PAPER = { dot: '#15171B', ghost: '#E4E7EC', accent: '#F26A1B' };
+  function mountSwarm(canvas, mode, opt, label) {
+    if (!window.MBSwarm || !canvas) return;
+    const p = window.MBSwarm.mount(canvas, mode, opt);
+    if (!reduced) toggleButton(canvas.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
+  }
+  function wireSwarms() {
+    mountSwarm($('#flow-wall'), 'wall', Object.assign({}, ON_PAPER));
+    mountSwarm($('#flow-repair'), 'repair', Object.assign({}, ON_PAPER));
+    $$('canvas[data-swarm]').forEach(function (c) { mountSwarm(c, c.dataset.swarm, Object.assign({}, ON_PAPER)); });
+    mountSwarm($('#pucks'), 'pucks', { dot: '#1B1D22', lid: '#F3F4F6', accent: '#F26A1B', ghost: '#E4E7EC' });
+  }
+
+  /* the carrying story: one stage that stays put, and a scene for whichever step is in the middle of the screen */
+  function wireStory() {
+    const c = $('#transport');
+    if (!c || !window.MBTransport) return;
+    const steps = $$('.story-step'), p = window.MBTransport.mount(c, { scene: 0 });
+    if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
+    function pick(li) {
+      steps.forEach(function (s) { s.classList.toggle('is-now', s === li); });
+      p.setScene(+li.dataset.scene);
+    }
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(function (es) {
+      es.forEach(function (e) { if (e.isIntersecting) pick(e.target); });
+    }, { rootMargin: '-48% 0px -48% 0px' });
+    steps.forEach(function (s) { io.observe(s); });
+
+    $$('canvas[data-transport]').forEach(function (m) {         /* small copies, used as pictures elsewhere */
+      window.MBTransport.mount(m, { scene: +m.dataset.transport, labels: false });
+    });
+  }
+
+  /* the bar's wordmark stays hidden while the big one in the hero is on screen */
+  (function () {
+    const bar = $('.bar'), mark = $('#wordmark');
+    if (!bar || !mark) return;
+    onScreen(mark, function (v) { bar.classList.toggle('at-top', v); }, '-52px 0px 0px 0px');
+  })();
+
+  if (window.MBFooter && $('#foot-bots')) window.MBFooter.mount($('#foot-bots'));
+
+  renderNotebook();
+  renderResearch();
+  wireHero();
+  wireLizard();
+  wireVideos();
+  wireSwarms();
+  wireStory();
+})();

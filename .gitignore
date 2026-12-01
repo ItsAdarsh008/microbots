@@ -4,6 +4,7 @@
 __pycache__/
 *.mp4
 !media/captures/*.mp4
+!site/media/*.mp4
 
 # Generated CAD output: rebuild with assets/<model>/build.py (STEP/STL are ~220 MB)
 assets/*/step/

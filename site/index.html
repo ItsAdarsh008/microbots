@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>microbots: small robots that build, heal and carry things together</title>
+<meta name="description" content="Programmable matter: swarms of small identical robots that build structures, repair damage and carry loads, with no central brain. Live simulators, the first hardware plan, and the lab notebook.">
+<meta name="theme-color" content="#F3F4F6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23F3F4F6'/%3E%3Crect x='4' y='16' width='11' height='11' fill='%2315171B'/%3E%3Crect x='17' y='16' width='11' height='11' fill='%2315171B'/%3E%3Crect x='10.5' y='4' width='11' height='11' fill='%23F26A1B'/%3E%3C/svg%3E">
+<link rel="preload" as="font" type="font/woff2" href="fonts/handjet-latin.woff2" crossorigin>
+<link rel="preload" as="font" type="font/woff2" href="fonts/plex-sans-latin.woff2" crossorigin>
+<link rel="stylesheet" href="vendor/lenis.css">
+<link rel="stylesheet" href="css/site.css">
+</head>
+<body>
+<a class="skip" href="#carry">Skip to what it is for</a>
+
+<header class="bar at-top">
+  <a class="bar-mark units" href="#top">microbots</a>
+  <nav class="bar-nav" aria-label="Sections">
+    <a href="#heal" class="wide">Simulators</a>
+    <a href="#carry">First job</a>
+    <a href="#notebook">Notebook</a>
+    <a href="#research" class="wide">Research</a>
+    <a href="https://github.com/ItsAdarsh008/microbots" class="wide">GitHub</a>
+  </nav>
+</header>
+
+<main id="top">
+
+<!-- ============================ Build (hero) ============================ -->
+<section class="hero" id="build" data-scene="3d" aria-labelledby="wordmark">
+  <div class="hero-stage" id="hero-stage">
+    <div class="scene scene-3d">
+      <video class="hero-clip" id="hero-clip" muted loop playsinline preload="auto" poster="media/hero-arch.jpg"
+             aria-label="902 black cube robots crawl over each other to build an arch. The middle is knocked out, and spare robots climb up and rebuild it.">
+        <source src="media/hero-arch.mp4" type="video/mp4" media="(min-width: 761px)">
+        <source src="media/hero-arch-sm.mp4" type="video/mp4">
+      </video>
+    </div>
+    <div class="scene scene-2d">
+      <canvas id="hero-2d" role="img" aria-label="256 bots, seen from above, flow from a round pile into a star, a snowflake, a ring, a bone, a flower and a crescent. Bots in motion are orange and turn black as they settle."></canvas>
+    </div>
+  </div>
+
+  <div class="hero-copy">
+    <h1 class="wordmark units" id="wordmark">microbots</h1>
+    <p class="hero-claim"><span>Nobody is in charge.</span></p>
+    <div class="hero-rule">
+      <figure class="pic"><svg viewBox="0 0 96 64" aria-hidden="true"><path d="M48 16v12M12 28h72M12 28v12M36 28v12M60 28v12M84 28v12" fill="none" stroke="#8D939C" stroke-width="1.4"/><g fill="#8D939C"><rect x="42" y="4" width="12" height="12"/><rect x="6" y="40" width="12" height="12"/><rect x="30" y="40" width="12" height="12"/><rect x="54" y="40" width="12" height="12"/><rect x="78" y="40" width="12" height="12"/></g><path d="M8 60 88 2" stroke="#F26A1B" stroke-width="3.2" stroke-linecap="round"/></svg><figcaption>No controller</figcaption></figure>
+      <figure class="pic"><svg viewBox="0 0 96 64" aria-hidden="true"><g stroke="#15171B" stroke-width="1.2"><path d="M12 12 42 8"/><path d="M12 12 26 36"/><path d="M42 8 26 36"/><path d="M42 8 56 34"/><path d="M42 8 74 14"/><path d="M74 14 56 34"/><path d="M74 14 84 42"/><path d="M26 36 56 34"/><path d="M26 36 40 56"/><path d="M56 34 40 56"/><path d="M56 34 70 56"/><path d="M56 34 84 42"/><path d="M84 42 70 56"/><path d="M40 56 70 56"/></g><g fill="#15171B"><rect x="6" y="6" width="12" height="12"/><rect x="36" y="2" width="12" height="12"/><rect x="68" y="8" width="12" height="12"/><rect x="20" y="30" width="12" height="12"/><rect x="50" y="28" width="12" height="12"/><rect x="78" y="36" width="12" height="12"/><rect x="34" y="50" width="12" height="12"/><rect x="64" y="50" width="12" height="12"/></g></svg><figcaption>Only neighbours</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="hero-switch" role="group" aria-label="Which simulator to show">
+    <button type="button" data-scene="3d" aria-pressed="true" aria-label="Show the 3D simulator">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.6 13.8 5v6L8 14.4 2.2 11V5z M2.2 5 8 8.3 13.8 5 M8 8.3v6.1"/></svg><span>3D</span>
+    </button>
+    <button type="button" data-scene="2d" aria-pressed="false" aria-label="Show the 2D swarm">
+      <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 2.8h10.4v10.4H2.8z"/></svg><span>2D</span>
+    </button>
+    <span class="switch-bar" aria-hidden="true"><i></i></span>
+  </div>
+
+  <div class="hero-dock">
+    <div class="hud" aria-live="off">
+      <dl class="hud-nums" id="hud-nums">
+        <div><dt>bots</dt><dd id="hud-bots">902</dd></div>
+        <div><dt id="hud-doing">shape</dt><dd class="word" id="hud-shape">Arch</dd></div>
+        <div class="live-only" hidden><dt>built</dt><dd id="hud-fill">0%</dd></div>
+        <div class="live-only" hidden><dt>attached</dt><dd id="hud-attached">yes</dd></div>
+      </dl>
+    </div>
+
+    <div class="controls" id="hero-controls">
+      <button type="button" class="cta" id="go-live">Take control</button>
+      <div class="controls-live" id="controls-live" hidden>
+        <div class="row" role="group" aria-label="What to build">
+          <button type="button" class="chip" data-shape="arch" aria-pressed="true">Arch</button>
+          <button type="button" class="chip" data-shape="dome" aria-pressed="false">Dome</button>
+          <button type="button" class="chip" data-shape="bridge" aria-pressed="false">Bridge</button>
+          <button type="button" class="chip" data-shape="spiral" aria-pressed="false">Staircase</button>
+          <button type="button" class="chip" data-shape="pyramid" aria-pressed="false">Pyramid</button>
+          <form class="word" id="word-form">
+            <label class="visually-hidden" for="word">A word for them to build, up to 10 letters</label>
+            <input id="word" type="text" maxlength="10" placeholder="Your word" autocomplete="off" spellcheck="false">
+            <button type="submit" class="chip">Build</button>
+          </form>
+        </div>
+        <div class="row">
+          <button type="button" class="chip chip-acc" id="knock">Knock out</button>
+          <span class="seg" role="group" aria-label="Who decides each move">
+            <button type="button" class="chip" data-brain="rules" aria-pressed="true">Rules</button>
+            <button type="button" class="chip" data-brain="model" aria-pressed="false">Trained model</button>
+          </span>
+          <span class="seg" role="group" aria-label="How bots are drawn">
+            <button type="button" class="chip" data-look="cube" aria-pressed="true">Cubes</button>
+            <button type="button" class="chip" data-look="bot" aria-pressed="false">Microbot v1</button>
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ================================ Heal ================================ -->
+<section class="heal night" id="heal" aria-labelledby="heal-title">
+  <div class="wrap heal-grid">
+    <div class="heal-copy">
+      <h2 id="heal-title">Hurt it.<br>It heals.</h2>
+      <p class="lede">A thousand dots, each running the same tiny neural network and sensing only the dots beside it. Nobody tells them the lizard is damaged. The ones next to the wound notice.</p>
+      <div class="row" role="group" aria-label="Damage the lizard">
+        <button type="button" class="chip" data-lizard="wipe">Wipe its head</button>
+        <button type="button" class="chip" data-lizard="rip-foot">Tear off a foot</button>
+        <button type="button" class="chip" data-lizard="cut-tail">Cut off its tail</button>
+        <button type="button" class="chip" data-lizard="reset">Regrow from one seed</button>
+      </div>
+      <dl class="hud-nums">
+        <div><dt>particles</dt><dd id="liz-n">1,024</dd></div>
+        <div><dt>shape match</dt><dd id="liz-match">&ndash;</dd></div>
+        <div><dt>step</dt><dd id="liz-step">0</dd></div>
+      </dl>
+      <p class="fine">Live. Drag across it to wipe a hole. <a href="demos/lizard/index.html">Full demo</a></p>
+    </div>
+    <div class="heal-stage" id="heal-stage" data-src="demos/lizard/index.html?embed">
+      <noscript><img src="media/k-lizard-repair.jpg" alt="Three lizards made of green dots, each healing after damage."></noscript>
+    </div>
+  </div>
+</section>
+
+<!-- ================================ Flow ================================ -->
+<section class="flow" id="flow" aria-labelledby="flow-title">
+  <div class="wrap flow-grid">
+    <div class="flow-copy">
+      <h2 id="flow-title">Give it a shape. It flows there.</h2>
+      <p class="lede">One learned controller, copied into every bot. Each bot knows where its neighbours are, what time it is, and a coarse map of the target.</p>
+      <p class="fine">Recorded runs, replayed here.</p>
+    </div>
+    <figure class="plate plate-live">
+      <div class="plate-frame" style="--ratio: 3/2">
+        <canvas id="flow-wall" role="img" aria-label="A grid of 24 small swarms, each forming a different shape: an anchor, a bone, a butterfly, a cactus and others."></canvas>
+      </div>
+      <figcaption>24 shapes it never trained on, 256 bots each.</figcaption>
+    </figure>
+    <figure class="plate plate-live">
+      <div class="plate-frame" style="--ratio: 1/1">
+        <canvas id="flow-repair" role="img" aria-label="The swarm forms a star, a chunk is cut away, and the remaining bots spread to refill it."></canvas>
+      </div>
+      <figcaption>A chunk cut out, then refilled: 85% covered, back to 96%.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============================ Carry: first job ============================ -->
+<section class="carry" id="carry" aria-labelledby="carry-title">
+  <div class="wrap">
+    <div class="section-head">
+      <p class="status"><span class="mark is-open" aria-hidden="true"></span>Planned. None of this hardware exists yet.</p>
+      <h2 id="carry-title">First job: carrying things across a floor.</h2>
+      <p class="lede">You know the squat robots that carry shelves around Amazon’s warehouses? This is that job, done by a swarm. Forty puck-sized bots slide under a load, lift it together and drive it where it needs to go. No tracks in the floor, no control room, and no single bot the job depends on.</p>
+    </div>
+
+    <div class="story" id="story">
+      <figure class="plate plate-live story-stage">
+        <div class="plate-frame" style="--ratio: 1000/560">
+          <canvas id="transport" role="img"></canvas>
+        </div>
+        <figcaption>Concept animations. Not built or simulated yet.</figcaption>
+      </figure>
+      <ol class="story-steps">
+        <li class="story-step is-now" data-scene="0">
+          <h3>Gather, carry, scatter</h3>
+          <p>Bots leave the dock and slide under the load. They lift, drive as one, set it down and go back to charge. Three omni wheels each means they move in any direction without turning, so the load goes round a corner without rotating.</p>
+        </li>
+        <li class="story-step" data-scene="1">
+          <h3>A bot dies. The load keeps moving.</h3>
+          <p>The weight is spread over two dozen bots, so losing one changes little. A spare leaves the dock and takes the empty place while the load is still on its way. The dead bot is left where it stopped, to be collected later.</p>
+        </li>
+        <li class="story-step" data-scene="2">
+          <h3>Big load, small load, all at once</h3>
+          <p>A parcel takes four bots, a crate nine, a pallet twenty-four. The swarm sends what each footprint needs and moves all three in one trip. A bigger box needs more bots, not a bigger robot.</p>
+        </li>
+        <li class="story-step" data-scene="3">
+          <h3>Any shape</h3>
+          <p>A long plank, a round drum, an L-shaped load. Filling an outline is what the simulators at the top of this page already do. Here the outline is whatever needs moving.</p>
+        </li>
+        <li class="story-step" data-scene="4">
+          <h3>It never stops to charge</h3>
+          <p>Bots swap out one at a time while the load is moving. A fresh one slides in from the dock, a tired one peels off. The load doesn’t wait for a battery.</p>
+        </li>
+      </ol>
+    </div>
+
+    <div class="carry-compare">
+      <h3>The same job, a different bargain</h3>
+      <table>
+        <thead><tr><th scope="col"><span class="visually-hidden">Question</span></th><th scope="col">Warehouse drive units</th><th scope="col">Microbots</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">Who decides</th><td>Central fleet software coordinates the traffic</td><td>Nobody. Every bot runs the same controller</td></tr>
+          <tr><th scope="row">What a bot senses</th><td>Coded markers on the floor</td><td>Its neighbours, by infrared</td></tr>
+          <tr><th scope="row">Who carries the load</th><td>One strong robot lifts one shelf, up to 1,250 pounds</td><td>Many small bots share one load</td></tr>
+          <tr><th scope="row">How many</th><td>Over a million robots across Amazon’s fleet</td><td>40, planned</td></tr>
+        </tbody>
+      </table>
+      <p class="fine">Amazon figures are from <a href="https://www.aboutamazon.com/news/operations/amazon-hercules-robot">its page on the Hercules drive unit</a> and <a href="https://www.aboutamazon.com/news/operations/amazon-million-robots-ai-foundation-model">its 2025 fleet announcement</a>. The microbots column is the plan, not a measurement.</p>
+    </div>
+
+    <div class="carry-bot">
+      <figure class="anatomy">
+        <svg viewBox="0 0 790 440" role="img" aria-labelledby="anat-title anat-desc">
+          <title id="anat-title">The floor bot, as a concept</title>
+          <desc id="anat-desc">Left, the bot from above: a round base with three omni wheels at 120 degrees, a motor for each, a battery in the middle and a ring of eight infrared sensors. Right, the same bot from the side with its layers pulled apart: lid and light, shell, circuit board with the sensor ring, battery, then the base with wheels and motors.</desc>
+          <g transform="translate(180 222)">
+            <circle r="160" fill="#F3F4F6" stroke="#15171B" stroke-width="2"/>
+            <circle r="142" fill="none" stroke="#F26A1B" stroke-width="2" stroke-dasharray="3 5"/>
+            <g id="wheel-unit">
+              <rect x="-44" y="-140" width="88" height="28" rx="5" fill="#15171B"/>
+              <g fill="#8D939C"><rect x="-38" y="-144" width="8" height="36" rx="2"/><rect x="-22" y="-144" width="8" height="36" rx="2"/><rect x="-4" y="-144" width="8" height="36" rx="2"/><rect x="14" y="-144" width="8" height="36" rx="2"/><rect x="30" y="-144" width="8" height="36" rx="2"/></g>
+              <rect x="-22" y="-110" width="44" height="70" rx="6" fill="#C9CED5" stroke="#15171B" stroke-width="1.5"/>
+              <circle cy="-126" r="9" fill="#F26A1B"/>
+            </g>
+            <use href="#wheel-unit" transform="rotate(120)"/>
+            <use href="#wheel-unit" transform="rotate(240)"/>
+            <rect x="-72" y="-22" width="144" height="76" rx="6" fill="#FFFFFF" stroke="#15171B" stroke-width="1.5"/>
+            <g fill="#15171B">
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(22.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(67.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(112.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(157.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(202.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(247.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(292.5)"/>
+              <rect x="-7" y="-134" width="14" height="10" transform="rotate(337.5)"/>
+            </g>
+            <circle r="24" fill="#F26A1B"/>
+          </g>
+          <g transform="translate(400 0)" font-family="IBM Plex Sans, system-ui, sans-serif" font-size="15" fill="#15171B">
+            <g stroke="#15171B" stroke-width="1.5">
+              <rect x="38" y="24" width="24" height="9" rx="3" fill="#F26A1B"/>
+              <rect x="0" y="33" width="100" height="9" rx="3" fill="#FFFFFF"/>
+              <rect x="0" y="92" width="100" height="56" rx="4" fill="#15171B"/>
+              <rect x="6" y="206" width="88" height="6" rx="2" fill="#F26A1B"/>
+              <rect x="38" y="196" width="24" height="10" fill="#15171B"/>
+              <rect x="6" y="196" width="8" height="10" fill="#15171B"/><rect x="86" y="196" width="8" height="10" fill="#15171B"/>
+              <rect x="14" y="262" width="72" height="20" rx="3" fill="#FFFFFF"/>
+              <rect x="0" y="348" width="100" height="8" rx="3" fill="#15171B"/>
+              <rect x="8" y="356" width="18" height="52" rx="4" fill="#15171B"/>
+              <rect x="74" y="356" width="18" height="52" rx="4" fill="#15171B"/>
+              <rect x="30" y="364" width="40" height="28" rx="4" fill="#C9CED5"/>
+            </g>
+            <g stroke="#15171B" stroke-width="1" stroke-dasharray="2 4">
+              <line x1="50" y1="46" x2="50" y2="88"/><line x1="50" y1="152" x2="50" y2="192"/><line x1="50" y1="216" x2="50" y2="258"/><line x1="50" y1="286" x2="50" y2="344"/>
+            </g>
+            <g stroke="#15171B" stroke-width="1"><line x1="108" y1="33" x2="136" y2="33"/><line x1="108" y1="120" x2="136" y2="120"/><line x1="108" y1="206" x2="136" y2="206"/><line x1="108" y1="272" x2="136" y2="272"/><line x1="108" y1="380" x2="136" y2="380"/></g>
+            <text x="144" y="38">Lid and status light</text>
+            <text x="144" y="125">Shell</text>
+            <text x="144" y="203">Board with a ring of eight</text><text x="144" y="222">infrared neighbour sensors</text>
+            <text x="144" y="277">Battery</text>
+            <text x="144" y="377">Base, three omni wheels,</text><text x="144" y="396">one small gearmotor each</text>
+          </g>
+        </svg>
+        <figcaption>Concept sketch. Not CAD yet.</figcaption>
+      </figure>
+
+      <div class="carry-cost">
+        <p class="bignum units">40</p>
+        <p class="bignum-label">bots in the first batch, after three rounds of prototypes</p>
+        <dl class="costs">
+          <div><dt>Three gearmotors, three omni wheels, drivers</dt><dd>$28</dd></div>
+          <div><dt>Board, microcontroller, infrared sensing</dt><dd>$18</dd></div>
+          <div><dt>Battery, charging, printed chassis</dt><dd>$11</dd></div>
+          <div class="total"><dt>Parts for one bot</dt><dd>$57</dd></div>
+        </dl>
+        <p class="fine">With prototyping, a floor arena with an overhead tracking camera, a charging dock and spares, the whole demo is budgeted at $3,500.</p>
+      </div>
+    </div>
+
+    <div class="carry-open">
+      <h3>What we have to find out</h3>
+      <div class="open-grid">
+        <ol>
+          <li><p><strong>Carry or push?</strong> The load can ride on a raft of bots, as drawn above. Or the bots can herd it from behind, which needs no lifting at all.</p></li>
+          <li><p><strong>Where is the goal?</strong> With no central planner, the swarm needs a shared sense of direction. Our simulated flock steered toward a beacon; that is the simplest thing to try first.</p></li>
+          <li><p><strong>Does it survive the drop to 40 bots?</strong> Our simulators run hundreds. In simulation the learned controller still forms shapes with 40. Real wheels, real slip and real sensors are the test.</p></li>
+        </ol>
+        <figure class="plate plate-live">
+          <div class="plate-frame" style="--ratio: 1/1">
+            <canvas id="pucks" role="img" aria-label="Forty round floor bots, seen from above, gathering into a star, then a letter K, then a fish."></canvas>
+          </div>
+          <figcaption>The learned controller at 40 bots. Recorded simulation.</figcaption>
+        </figure>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================== Notebook ============================== -->
+<section class="notebook" id="notebook" aria-labelledby="nb-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="nb-title">Lab notebook</h2>
+      <p class="lede">How the simulators above got built: three weeks, day by day, with what went wrong left in. All dates are 2026.</p>
+      <ul class="legend" aria-label="What the markers mean">
+        <li><span class="mark" aria-hidden="true"></span>Worked</li>
+        <li><span class="mark is-stopped" aria-hidden="true"></span>Stopped</li>
+        <li><span class="mark is-open" aria-hidden="true"></span>Still open</li>
+      </ul>
+    </div>
+    <div id="days"><noscript><p>The notebook is built with JavaScript. The same story, in plain Markdown, is in <a href="https://github.com/ItsAdarsh008/microbots/blob/main/progress.md">progress.md</a>.</p></noscript></div>
+  </div>
+</section>
+
+<!-- ============================== Research ============================== -->
+<section class="rs" id="research" aria-labelledby="rs-title">
+  <div class="wrap">
+    <div class="section-head">
+      <h2 id="rs-title">Research we stand on</h2>
+      <p class="lede">Almost nothing here started from zero. These are the papers we rebuilt, borrowed from or measured ourselves against, and what each one did for us.</p>
+    </div>
+    <div id="reading"></div>
+    <div class="watch">
+      <h3>Worth an evening</h3>
+      <ul id="watch"></ul>
+      <p class="fine">And the reason any of this exists: the microbots in <a href="https://en.wikipedia.org/wiki/Big_Hero_6_(film)">Big Hero 6</a>.</p>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<footer class="foot night">
+  <div class="wrap">
+    <canvas class="foot-bots" id="foot-bots" role="img" aria-label="microbots"></canvas>
+    <nav class="foot-nav" aria-label="Footer">
+      <a href="#heal">Simulators</a>
+      <a href="#carry">First job</a>
+      <a href="#notebook">Notebook</a>
+      <a href="#research">Research</a>
+      <span class="gap"></span>
+      <a href="https://github.com/ItsAdarsh008/microbots">GitHub</a>
+      <a href="demos/sandbox/index.html">Sandbox</a>
+      <a href="https://github.com/ItsAdarsh008/microbots/tree/main/textbook">Textbook</a>
+      <a href="https://github.com/ItsAdarsh008/microbots/blob/main/ROADMAP.md">Roadmap</a>
+    </nav>
+  </div>
+</footer>
+
+<script src="vendor/lenis.min.js"></script>
+<script src="js/content.js"></script>
+<script src="js/swarm-player.js"></script>
+<script src="js/transport.js"></script>
+<script src="js/footer.js"></script>
+<script src="js/site.js"></script>
+</body>
+</html>

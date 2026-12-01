@@ -1,0 +1,119 @@
+/* The footer: 121 square bots that assemble into the name, scatter when the pointer comes near, and put themselves back.
+   A toy with springs, not one of the simulators.
+
+   MBFooter.mount(canvas) */
+
+window.MBFooter = (function () {
+  'use strict';
+
+  const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const REST = '#ECEEF2', MOVE = '#F26A1B';
+
+  /* the letters, drawn on a grid nine cells tall */
+  const G = {
+    m: ['.......', '.......', '.......', 'XXX.XX.', 'X..X..X', 'X..X..X', 'X..X..X', 'X..X..X', 'X..X..X'],
+    i: ['.', 'X', '.', 'X', 'X', 'X', 'X', 'X', 'X'],
+    c: ['.....', '.....', '.....', '.XXXX', 'X....', 'X....', 'X....', 'X....', '.XXXX'],
+    r: ['....', '....', '....', 'X.XX', 'XX..', 'X...', 'X...', 'X...', 'X...'],
+    o: ['.....', '.....', '.....', '.XXX.', 'X...X', 'X...X', 'X...X', 'X...X', '.XXX.'],
+    b: ['X....', 'X....', 'X....', 'XXXX.', 'X...X', 'X...X', 'X...X', 'X...X', 'XXXX.'],
+    t: ['....', '.X..', '.X..', 'XXXX', '.X..', '.X..', '.X..', '.X..', '..XX'],
+    s: ['.....', '.....', '.....', '.XXXX', 'X....', '.XXX.', '....X', '....X', 'XXXX.']
+  };
+  function cells(word) {                       /* [[col, row], ...] and the word's width in cells */
+    const out = []; let x = 0;
+    for (const ch of word) {
+      const g = G[ch];
+      for (let r = 0; r < 9; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === 'X') out.push([x + c, r]);
+      x += g[0].length + 2;
+    }
+    return { cells: out, w: x - 2 };
+  }
+
+  function mount(canvas) {
+    const ctx = canvas.getContext('2d');
+    let bots = [], pitch = 10, W = 0, H = 0, dpr = 1, raf = 0, last = 0, visible = false, started = false;
+    const ptr = { x: -1e4, y: -1e4, on: false };
+
+    function layout() {
+      const box = canvas.getBoundingClientRect();
+      dpr = Math.min(2, window.devicePixelRatio || 1);
+      const lines = box.width < 640 ? ['micro', 'bots'] : ['microbots'];
+      const parts = lines.map(cells), cols = Math.max.apply(null, parts.map(p => p.w));
+      pitch = box.width / (cols + 2);
+      const rows = lines.length * 9 + (lines.length - 1) * 2 + 5;          /* room above and below to scatter into */
+      canvas.style.height = Math.round(rows * pitch) + 'px';
+      W = Math.round(box.width * dpr); H = Math.round(rows * pitch * dpr);
+      canvas.width = W; canvas.height = H;
+      const homes = [];
+      parts.forEach(function (p, li) {
+        p.cells.forEach(function (c) { homes.push([(c[0] + 1.5) * pitch, (c[1] + 2.5 + li * 11) * pitch]); });
+      });
+      bots = homes.map(function (h, i) {
+        const old = bots[i];
+        return {
+          hx: h[0], hy: h[1], vx: 0, vy: 0,
+          x: old && started ? old.x : Math.random() * box.width,
+          y: old && started ? old.y : rows * pitch * (0.15 + 0.85 * Math.random()),
+          wait: h[0] / box.width * 0.9 + Math.random() * 0.25                /* assemble left to right */
+        };
+      });
+      if (reduced) bots.forEach(function (b) { b.x = b.hx; b.y = b.hy; });
+      draw();
+    }
+
+    function step(dt) {
+      const k = 46, damp = 13.5, R = Math.max(70, pitch * 4.2), R2 = R * R;
+      let moving = false;
+      for (let i = 0; i < bots.length; i++) {
+        const b = bots[i];
+        if (b.wait > 0) { b.wait -= dt; moving = true; continue; }
+        let ax = (b.hx - b.x) * k - b.vx * damp, ay = (b.hy - b.y) * k - b.vy * damp;
+        if (ptr.on) {
+          const dx = b.x - ptr.x, dy = b.y - ptr.y, d2 = dx * dx + dy * dy;
+          if (d2 < R2) { const d = Math.sqrt(d2) || 1, f = (1 - d / R); ax += dx / d * f * f * 9000; ay += dy / d * f * f * 9000; }
+        }
+        b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+        if (Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > 0.6) moving = true;
+      }
+      return moving;
+    }
+    function draw() {
+      const s = pitch * 0.8 * dpr, lim = pitch * 0.45;
+      ctx.clearRect(0, 0, W, H);
+      for (let pass = 0; pass < 2; pass++) {
+        ctx.fillStyle = pass ? MOVE : REST;
+        for (let i = 0; i < bots.length; i++) {
+          const b = bots[i], away = Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > lim || Math.abs(b.vx) + Math.abs(b.vy) > 60;
+          if (away !== !!pass) continue;
+          ctx.fillRect(Math.round(b.x * dpr - s / 2), Math.round(b.y * dpr - s / 2), Math.round(s), Math.round(s));
+        }
+      }
+    }
+    function frame(now) {
+      raf = 0;
+      const dt = Math.min(0.033, (now - last) / 1000 || 0.016); last = now;
+      const moving = step(dt);
+      draw();
+      if (visible && (moving || ptr.on)) raf = requestAnimationFrame(frame);
+    }
+    function kick() { if (!raf && !reduced) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+    function at(e) { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true; kick(); }
+    canvas.addEventListener('pointermove', at);
+    canvas.addEventListener('pointerdown', at);
+    canvas.addEventListener('pointerleave', function () { ptr.on = false; kick(); });
+    canvas.addEventListener('pointerup', function (e) { if (e.pointerType !== 'mouse') { ptr.on = false; kick(); } });
+
+    if ('ResizeObserver' in window) { let w = 0; new ResizeObserver(function () { const n = canvas.clientWidth; if (n !== w) { w = n; layout(); kick(); } }).observe(canvas); }
+    else layout();
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (es) {
+        visible = es[0].isIntersecting;
+        if (visible) { started = true; kick(); }
+      }, { threshold: 0.25 }).observe(canvas);
+    } else { visible = true; started = true; kick(); }
+  }
+
+  return { mount: mount };
+})();

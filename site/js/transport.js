@@ -149,7 +149,7 @@ window.MBTransport = (function () {
       self.raf = 0;
       const dt = Math.min(0.1, (now - self.last) / 1000 || 0); self.last = now;
       if (!self.paused && !reduced) self.t += dt;
-      self.fade = Math.min(1, self.fade + dt * 4);
+      self.fade = Math.min(1, self.fade + dt * 1.8);              /* a crossfade of about half a second */
       self.draw();
       if (self.visible && ((!self.paused && !reduced) || self.fade < 1)) self.raf = requestAnimationFrame(self.frame);
     };
@@ -170,6 +170,15 @@ window.MBTransport = (function () {
   Player.prototype.setScene = function (i) {
     i = clamp(i, 0, SCENES.length - 1);
     if (i === this.scene) return;
+    /* keep the last frame and fade it out over the new scene: the floor is the same in every scene,
+       so it stays put while the bots and routes blend from one scene to the next */
+    if (!reduced && this.c.width > 1) {
+      const snap = this.snap || (this.snap = document.createElement('canvas'));
+      snap.width = this.c.width; snap.height = this.c.height;
+      const g = snap.getContext('2d'); g.clearRect(0, 0, snap.width, snap.height);
+      g.drawImage(this.c, 0, 0);                                  /* includes any crossfade still under way */
+      this.snapOn = true;
+    }
     this.scene = i; this.t = 0; this.fade = 0;
     this.c.setAttribute('aria-label', SCENES[i].alt);
     this.kick();
@@ -177,6 +186,7 @@ window.MBTransport = (function () {
 
   Player.prototype.draw = function () {
     const ctx = this.ctx, k = Math.min(this.c.width / W, this.c.height / H), sc = SCENES[this.scene];
+    const vis = this.snapOn ? 1 : this.fade;                     /* with a crossfade, the new scene draws in full underneath */
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, this.c.width, this.c.height);
     ctx.setTransform(k, 0, 0, k, (this.c.width - W * k) / 2, (this.c.height - H * k) / 2);
 
@@ -258,25 +268,31 @@ window.MBTransport = (function () {
     sc.loads.forEach(function (L) { L.team.forEach(function (m) { if (m.now) normal.push([m.now.x, m.now.y]); }); });
     bots.forEach(function (b) { if (!busy[b.id]) normal.push([b.x, b.y]); });
 
-    ctx.globalAlpha = this.fade;
+    ctx.globalAlpha = vis;
     pass(ctx, normal.concat(tired), 2, 3.5, R + 0.6, 'rgba(15,18,28,0.16)');
     pass(ctx, normal, 0, 0, R, BODY); pass(ctx, normal, 0, 0, R * 0.8, LID); pass(ctx, normal, 0, 0, R * 0.24, ACC);
     pass(ctx, tired, 0, 0, R, MID); pass(ctx, tired, 0, 0, R * 0.8, '#E3E6EB');
     ghost.forEach(function (g) {
-      ctx.globalAlpha = this.fade * g[2];
+      ctx.globalAlpha = vis * g[2];
       pass(ctx, [g], 0, 0, R, BODY); pass(ctx, [g], 0, 0, R * 0.8, LID); pass(ctx, [g], 0, 0, R * 0.24, ACC);
     }, this);
     dead.forEach(function (d) {
-      ctx.globalAlpha = this.fade * d[2];
+      ctx.globalAlpha = vis * d[2];
       pass(ctx, [d], 0, 0, R, MID); pass(ctx, [d], 0, 0, R * 0.8, '#E3E6EB');
       ctx.strokeStyle = ACC; ctx.lineWidth = 3; ctx.lineCap = 'round'; ctx.beginPath();
       ctx.moveTo(d[0] - 4.5, d[1] - 4.5); ctx.lineTo(d[0] + 4.5, d[1] + 4.5); ctx.moveTo(d[0] + 4.5, d[1] - 4.5); ctx.lineTo(d[0] - 4.5, d[1] + 4.5); ctx.stroke();
     }, this);
-    ctx.globalAlpha = this.fade;
+    ctx.globalAlpha = vis;
 
     /* the loads ride on top */
     sc.loads.forEach(function (L) { drawLoad(ctx, L, where(L), lift); });
     ctx.globalAlpha = 1;
+
+    /* the scene before, fading out on top */
+    if (this.snapOn) {
+      if (this.fade >= 1 || this.snap.width !== this.c.width || this.snap.height !== this.c.height) this.snapOn = false;
+      else { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1 - ease(this.fade); ctx.drawImage(this.snap, 0, 0); ctx.globalAlpha = 1; }
+    }
   };
 
   /* -------------------------------------------------------------- drawing */

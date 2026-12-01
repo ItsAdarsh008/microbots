@@ -230,10 +230,9 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 }
 .story-stage figcaption { margin: 2px 0 0; max-width: none; padding-left: 3%; font-size: 14px; }   /* under the dock label */
 .story-steps { counter-reset: s; }
-.story-step { counter-increment: s; min-height: 72vh; display: grid; align-content: start; gap: 10px; padding-top: clamp(20px, 4vh, 44px); opacity: 0.28; transition: opacity 220ms ease; }
+.story-step { counter-increment: s; min-height: 58vh; display: grid; align-content: start; gap: 10px; padding-top: clamp(20px, 4vh, 44px); }   /* the script dims and brightens them as you scroll */
 .story-step:first-child { padding-top: clamp(8px, 2vh, 20px); }
 .story-step:last-child { min-height: calc(100vh - var(--bar) - 140px); }        /* long enough to sit beside the animation too */
-.story-step.is-now { opacity: 1; }
 .story-step::before { content: counter(s); font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 56px; line-height: 0.9; color: var(--acc); }
 .story-step h3 { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.15; letter-spacing: -0.01em; }
 .story-step p { font-size: 17px; color: var(--ink-2); max-width: 40ch; }
@@ -355,8 +354,8 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
   .story-stage .plate-frame { width: 100%; }
   .story-stage figcaption { display: none; }
   .story-steps { padding: 0 var(--gutter) 10vh; }
-  .story-step { min-height: 56vh; }
-  .story-step:last-child { min-height: 48vh; }
+  .story-step { min-height: 42vh; }
+  .story-step:last-child { min-height: 46vh; }
   .story-step::before { font-size: 46px; }
   .story-step p { font-size: 16px; }
   .group-head .plate { max-width: 360px; }
@@ -391,6 +390,6 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 @media print {
   .bar, .plate-toggle, .controls, .hero-switch { display: none !important; }
   .story-stage { position: static; }
-  .story-step { opacity: 1; min-height: 0; }
+  .story-step { opacity: 1 !important; min-height: 0; }
   .day-date, .group-head { position: static; }
 }

@@ -379,11 +379,22 @@
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
     const narrow = window.matchMedia('(max-width: 899px)');
     let now = -1, queued = false;
+    /* the text follows the scroll rather than snapping: a step brightens as it rises towards the line, and the one
+       before fades as the new one takes over */
+    const DIM = 0.22, lerp = function (a, b, u) { return a + (b - a) * Math.min(1, Math.max(0, u)); };
     function update() {
       queued = false;
-      const r = stage.getBoundingClientRect(), line = narrow.matches ? r.bottom + 24 : r.top + r.height * 0.3;
+      const r = stage.getBoundingClientRect(), line = narrow.matches ? r.bottom + 24 : r.top + r.height * 0.3, vh = window.innerHeight;
+      const d = steps.map(function (s) { return (s.getBoundingClientRect().top - line) / vh; });   /* > 0: still below the line */
       let i = 0;
-      steps.forEach(function (s, k) { if (s.getBoundingClientRect().top <= line) i = k; });
+      d.forEach(function (x, k) { if (x <= 0) i = k; });
+      steps.forEach(function (s, k) {
+        let o;
+        if (k > i) o = lerp(1, DIM, d[k] / 0.4);                        /* coming up */
+        else if (k === i) o = 1;
+        else o = lerp(1, DIM, -d[k + 1] / 0.18);                        /* handing over to the next */
+        s.style.opacity = o.toFixed(3);
+      });
       if (i === now) return;
       now = i;
       steps.forEach(function (s, k) { s.classList.toggle('is-now', k === i); });

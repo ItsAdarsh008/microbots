@@ -222,20 +222,44 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 }
 .story-stage { position: sticky; top: calc(var(--bar) + 28px); align-self: start; }
 .story-stage .plate-frame {
-  width: min(100%, (100vh - var(--bar) - 96px) * 1000 / 560); margin-left: auto;
+  width: min(100%, (100vh - var(--bar) - 210px) * 1000 / 560); margin-left: auto;   /* leaves room for the caption and the icons */
   -webkit-mask-image: linear-gradient(to right, transparent, #000 4%, #000 97%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(to right, transparent, #000 4%, #000 97%, transparent), linear-gradient(to bottom, transparent, #000 9%, #000 91%, transparent);
   mask-composite: intersect;
 }
 .story-stage figcaption { margin: 2px 0 0; max-width: none; padding-left: 3%; font-size: 14px; }   /* under the dock label */
+/* a table of contents under the animation: one icon per benefit, each fading in as its step is named */
+.story-toc { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; margin: 18px 0 0 3%; max-width: 760px; }
+.story-toc button {
+  display: grid; justify-items: center; gap: 6px; width: 100%; padding: 10px 6px 9px; border: 1px solid var(--line); border-radius: 6px;
+  background: var(--paper); color: var(--ink); font: inherit; font-size: 13px; font-weight: 500; line-height: 1.2; cursor: pointer;
+  transition: opacity 420ms ease, transform 420ms ease, border-color 160ms, color 160ms;
+}
+.story-toc svg { width: 34px; height: 34px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.story-toc svg .a { stroke: var(--acc); }
+.story-toc button:hover { border-color: var(--ink-2); }
+.story-toc button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.story-toc.is-live button { opacity: 0.18; transform: translateY(5px); }                 /* not reached yet */
+.story-toc.is-live .is-seen button { opacity: 1; transform: none; }
+.story-toc .is-now button { border-color: var(--ink); }
 .story-steps { counter-reset: s; }
 .story-step { counter-increment: s; min-height: 58vh; display: grid; align-content: start; gap: 10px; padding-top: clamp(20px, 4vh, 44px); }   /* the script dims and brightens them as you scroll */
 .story-step:first-child { padding-top: clamp(8px, 2vh, 20px); }
 .story-step:last-child { min-height: calc(100vh - var(--bar) - 140px); }        /* long enough to sit beside the animation too */
 .story-step::before { content: counter(s); font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 56px; line-height: 0.9; color: var(--acc); }
 .story-step h3 { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.15; letter-spacing: -0.01em; }
-.story-step p { font-size: 17px; color: var(--ink-2); max-width: 40ch; }
+/* each step as notes: a short label in its own column, the point beside it, a hairline between */
+.notes { margin-top: 8px; border-top: 1px solid var(--line); }
+.notes li { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); column-gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
+.notes b { font-weight: 600; color: var(--ink); }
+.notes b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 0; background: var(--acc); vertical-align: middle; }
+.notes span { color: var(--ink-2); }
+/* how many bots each load takes, as numbers you can read at a glance */
+.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
+.counts li { display: grid; gap: 4px; padding: 10px 12px 9px; border: 1px solid var(--line); border-radius: 6px; }
+.counts b { font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 38px; line-height: 0.9; color: var(--ink); }
+.counts span { font-size: 14px; color: var(--ink-2); }
 
 .carry-compare, .carry-bot, .carry-open { margin-top: clamp(56px, 10vh, 112px); }
 .carry-compare table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 16.5px; }
@@ -350,14 +374,19 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
   .flow-grid { align-items: start; }
   /* phones and narrow windows: the animation edge to edge at the top, staying there; the steps scroll up under it */
   .story { grid-template-columns: minmax(0, 1fr); margin-left: calc(-1 * var(--gutter)); margin-right: calc(-1 * var(--gutter)); }
-  .story-stage { top: var(--bar); z-index: 5; background: linear-gradient(var(--paper) 88%, transparent); padding: 6px 0 22px; }
+  .story-stage { top: var(--bar); z-index: 5; background: linear-gradient(var(--paper) calc(100% - 20px), transparent); padding: 6px 0 22px; }
   .story-stage .plate-frame { width: 100%; }
   .story-stage figcaption { display: none; }
+  .story-toc { margin: 8px var(--gutter) 0; gap: 6px; }
+  .story-toc button { padding: 6px 2px; }
+  .story-toc svg { width: 26px; height: 26px; }
+  .story-toc span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }   /* icons only on a phone; the label stays for screen readers */
+  .story-toc button { position: relative; }
   .story-steps { padding: 0 var(--gutter) 10vh; }
   .story-step { min-height: 42vh; }
   .story-step:last-child { min-height: 46vh; }
   .story-step::before { font-size: 46px; }
-  .story-step p { font-size: 16px; }
+  .notes li { font-size: 15.5px; }
   .group-head .plate { max-width: 360px; }
   .carry-compare tbody th { width: 30%; }
 
@@ -384,7 +413,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .plate-toggle, .story-step, .scene { transition: none; }
+  .plate-toggle, .story-step, .story-toc button, .scene { transition: none; }
   .switch-bar { display: none; }
 }
 @media print {

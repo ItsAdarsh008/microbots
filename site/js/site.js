@@ -378,6 +378,15 @@
     const steps = $$('.story-step', story), stage = $('.story-stage', story), p = window.MBTransport.mount(c, { scene: 0 });
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
     const narrow = window.matchMedia('(max-width: 899px)');
+    const tocList = $('.story-toc', story), toc = tocList ? $$('li', tocList) : [];
+    if (tocList) tocList.classList.add('is-live');
+    toc.forEach(function (li, k) {                 /* an icon takes you to its step, lined up with the animation */
+      li.firstElementChild.addEventListener('click', function () {
+        const r = stage.getBoundingClientRect(), target = narrow.matches ? r.bottom + 24 : r.top;
+        const y = window.scrollY + steps[k].getBoundingClientRect().top - target + 2;
+        if (lenis) lenis.scrollTo(y); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+      });
+    });
     let now = -1, queued = false;
     /* the text follows the scroll rather than snapping: a step brightens as it rises towards the line, and the one
        before fades as the new one takes over */
@@ -399,6 +408,11 @@
       now = i;
       steps.forEach(function (s, k) { s.classList.toggle('is-now', k === i); });
       p.setScene(+steps[i].dataset.scene);
+      /* the icons: every benefit named so far is in, the current one outlined */
+      toc.forEach(function (li, k) {
+        li.classList.toggle('is-seen', k <= i); li.classList.toggle('is-now', k === i);
+        const b = li.firstElementChild; if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+      });
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
     window.addEventListener('scroll', queue, { passive: true });

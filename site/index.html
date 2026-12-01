@@ -168,27 +168,60 @@
           <canvas id="transport" role="img"></canvas>
         </div>
         <figcaption>Concept animations. Not built or simulated yet.</figcaption>
+        <ol class="story-toc" aria-label="What the story covers">
+          <li><button type="button" data-step="0"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="7" y="8" width="26" height="14" rx="2"/><path class="a" d="M10 15h20"/><circle cx="12" cy="29" r="3.5"/><circle cx="20" cy="29" r="3.5"/><circle cx="28" cy="29" r="3.5"/></svg><span>Carry together</span></button></li>
+          <li><button type="button" data-step="1"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="11" cy="13" r="3.5"/><circle cx="20" cy="13" r="3.5"/><circle cx="29" cy="13" r="3.5"/><circle cx="11" cy="26" r="3.5"/><circle cx="29" cy="26" r="3.5"/><path class="a" d="M17 23l6 6M23 23l-6 6"/></svg><span>Lose a bot</span></button></li>
+          <li><button type="button" data-step="2"><svg viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="25" width="6" height="6" rx="1"/><rect x="13" y="21" width="10" height="10" rx="1.5"/><rect x="26" y="17" width="11" height="14" rx="1.5"/><path class="a" d="M4 35h33"/></svg><span>Any size</span></button></li>
+          <li><button type="button" data-step="3"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M5 9h7v11h9v7H5z"/><circle cx="29" cy="13" r="6"/><rect x="22" y="27" width="14" height="5" rx="2.5"/></svg><span>Any shape</span></button></li>
+          <li><button type="button" data-step="4"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="11" cy="20" r="4.5"/><circle class="a" cx="29" cy="20" r="4.5"/><path d="M13 11q7-6 14 0M24 9l3 2-1 3.4"/><path d="M27 29q-7 6-14 0M16 31l-3-2 1-3.4"/></svg><span>Never stops</span></button></li>
+        </ol>
       </figure>
       <ol class="story-steps">
         <li class="story-step is-now" data-scene="0">
           <h3>Gather, carry, scatter</h3>
-          <p>Bots leave the dock and slide under the load. They lift, drive as one, set it down and go back to charge. Three omni wheels each means they move in any direction without turning, so the load goes round a corner without rotating.</p>
+          <ul class="notes">
+            <li><b>Gather</b><span>Bots leave the dock and slide under the load.</span></li>
+            <li><b>Carry</b><span>They lift together and drive as one.</span></li>
+            <li><b>Corners</b><span>Three omni wheels each: they move in any direction without turning, so the load goes round a corner without rotating.</span></li>
+            <li><b>Scatter</b><span>They set it down and go back to charge.</span></li>
+          </ul>
         </li>
         <li class="story-step" data-scene="1">
           <h3>A bot dies. The load keeps moving.</h3>
-          <p>The weight is spread over two dozen bots, so losing one changes little. A spare leaves the dock and takes the empty place while the load is still on its way. The dead bot is left where it stopped, to be collected later.</p>
+          <ul class="notes">
+            <li><b>Shared</b><span>The weight is spread over two dozen bots, so losing one changes little.</span></li>
+            <li><b>Replaced</b><span>A spare leaves the dock and takes the empty place while the load is still on its way.</span></li>
+            <li><b>Left</b><span>The dead bot stays where it stopped, to be collected later.</span></li>
+          </ul>
         </li>
         <li class="story-step" data-scene="2">
           <h3>Big load, small load, all at once</h3>
-          <p>A parcel takes four bots, a crate nine, a pallet twenty-four. The swarm sends what each footprint needs and moves all three in one trip. A bigger box needs more bots, not a bigger robot.</p>
+          <ul class="counts" aria-label="Bots per load">
+            <li><b>4</b><span>parcel</span></li>
+            <li><b>9</b><span>crate</span></li>
+            <li><b>24</b><span>pallet</span></li>
+          </ul>
+          <ul class="notes">
+            <li><b>Sized</b><span>The swarm sends what each footprint needs.</span></li>
+            <li><b>One trip</b><span>All three loads move at the same time.</span></li>
+            <li><b>Scales</b><span>A bigger box needs more bots, not a bigger robot.</span></li>
+          </ul>
         </li>
         <li class="story-step" data-scene="3">
           <h3>Any shape</h3>
-          <p>A long plank, a round drum, an L-shaped load. Filling an outline is what the simulators at the top of this page already do. Here the outline is whatever needs moving.</p>
+          <ul class="notes">
+            <li><b>Loads</b><span>A long plank, a round drum, an L-shaped load.</span></li>
+            <li><b>Same skill</b><span>Filling an outline is what the simulators at the top of this page already do.</span></li>
+            <li><b>Here</b><span>The outline is whatever needs moving.</span></li>
+          </ul>
         </li>
         <li class="story-step" data-scene="4">
           <h3>It never stops to charge</h3>
-          <p>Bots swap out one at a time while the load is moving. A fresh one slides in from the dock, a tired one peels off. The load doesn’t wait for a battery.</p>
+          <ul class="notes">
+            <li><b>Swap</b><span>Bots swap out one at a time while the load is moving.</span></li>
+            <li><b>In, out</b><span>A fresh one slides in from the dock; a tired one peels off.</span></li>
+            <li><b>No wait</b><span>The load doesn’t wait for a battery.</span></li>
+          </ul>
         </li>
       </ol>
     </div>

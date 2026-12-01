@@ -68,7 +68,8 @@
     /* run whichever scene is showing, and only while the hero is on screen */
     function run() {
       const on3 = visible && scene === '3d', on2 = visible && scene === '2d';
-      if (mode === 'live') { send(on3 ? 'wake' : 'sleep'); playClip(false); } else playClip(on3);
+      if (mode === 'live') { send(on3 ? 'wake' : 'sleep'); playClip(false); }
+      else { playClip(on3); if (mode === 'testing') send(on3 ? 'wake' : 'sleep'); }   /* the test run sleeps too, off screen or behind the 2D scene */
       if (flat) flat.setPaused(!on2);
     }
     function paint() {
@@ -126,7 +127,8 @@
       if (m.state === 'failed') { mode = 'failed'; go.hidden = true; return; }
       if (mode === 'testing') {                  /* is this browser fast enough to swap the clip for the real thing? */
         reports++;
-        if (m.frames > 20 && m.fps >= 30) good++; else if (m.frames > 20) good = 0;
+        /* it shares the page's main thread, so 30 fps here means a stuttering page: only swap in near 60 */
+        if (m.frames > 20 && m.fps >= 52) good++; else if (m.frames > 20) good = 0;
         if (good >= 4) goLive();
         else if (reports > 36) { mode = 'clip'; send('sleep'); }
       }

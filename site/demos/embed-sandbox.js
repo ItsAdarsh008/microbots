@@ -46,7 +46,8 @@
   sun.castShadow = true;
   sun.intensity = 1.0;
   sun.position.set(-14, -20, 34);
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5)); resize();   /* it shares the page's main thread: keep each frame cheap */
   sun.shadow.radius = 5;
   sun.shadow.bias = -0.0006;
   sun.shadow.normalBias = 0.03;

@@ -370,79 +370,29 @@
     mountSwarm($('#pucks'), 'pucks', { dot: '#1B1D22', lid: '#F3F4F6', accent: '#F26A1B', ghost: '#E4E7EC' });
   }
 
-  /* the carrying story. The stage and one text panel stay put (.is-pinned) while the story scrolls past underneath;
-     how far you are through it picks the scene, and the tabs show it. On a screen too short to pin, it's a plain list
-     and the scene follows whichever step is in the middle of the screen. */
+  /* the carrying story: the animation stays beside you while the steps scroll past. A step takes over when its top
+     passes a line a little below the top of the animation (on a phone, just under it, since the text runs beneath) */
   function wireStory() {
     const story = $('#story'), c = $('#transport');
     if (!story || !c || !window.MBTransport) return;
-    const steps = $$('.story-step', story), n = steps.length, p = window.MBTransport.mount(c, { scene: 0 });
-    const pin = $('.story-pin', story), side = $('.story-side', story);
+    const steps = $$('.story-step', story), stage = $('.story-stage', story), p = window.MBTransport.mount(c, { scene: 0 });
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
-    story.style.setProperty('--n', n);
-
-    const tabs = el('ol', 'story-tabs'), buttons = steps.map(function (s, i) {
-      const li = el('li'), b = el('button');
-      b.type = 'button'; b.textContent = String(i + 1);
-      b.setAttribute('aria-label', 'Scene ' + (i + 1) + ': ' + $('h3', s).textContent);
-      b.addEventListener('click', function () { jump(i); });
-      li.appendChild(b); tabs.appendChild(li); return b;
-    });
-    side.insertBefore(tabs, side.firstChild);
-
-    let now = -1;
-    function pick(i, through) {
-      if (i !== now) {
-        now = i;
-        steps.forEach(function (s, k) { s.classList.toggle('is-now', k === i); });
-        buttons.forEach(function (b, k) { if (k === i) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current'); });
-        p.setScene(+steps[i].dataset.scene);
-      }
-      buttons.forEach(function (b, k) { b.style.setProperty('--read', k < i ? 1 : k > i ? 0 : through.toFixed(3)); });
-    }
-
-    /* pinned: the story's scroll length, split evenly between the scenes. Measured on resize, not per scroll */
-    const tall = window.matchMedia('(min-height: 560px)');
-    let top = 0, len = 1, stale = true, queued = false;
-    function measure() {
-      const stick = parseFloat(getComputedStyle(pin).top) || 0;
-      top = story.getBoundingClientRect().top + window.scrollY - stick;
-      len = Math.max(1, story.offsetHeight - pin.offsetHeight);
-      stale = false;
-    }
+    const narrow = window.matchMedia('(max-width: 899px)');
+    let now = -1, queued = false;
     function update() {
       queued = false;
-      if (!story.classList.contains('is-pinned')) return;
-      if (stale) measure();
-      const f = Math.min(0.99999, Math.max(0, (window.scrollY - top) / len)) * n, i = Math.floor(f);
-      pick(i, f - i);
+      const r = stage.getBoundingClientRect(), line = narrow.matches ? r.bottom + 24 : r.top + r.height * 0.3;
+      let i = 0;
+      steps.forEach(function (s, k) { if (s.getBoundingClientRect().top <= line) i = k; });
+      if (i === now) return;
+      now = i;
+      steps.forEach(function (s, k) { s.classList.toggle('is-now', k === i); });
+      p.setScene(+steps[i].dataset.scene);
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
-    function jump(i) {
-      if (!story.classList.contains('is-pinned')) { steps[i].scrollIntoView({ block: 'center' }); return; }
-      if (stale) measure();
-      const y = top + (i + 0.08) / n * len;
-      if (lenis) lenis.scrollTo(y); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
-    }
-    function setMode() {
-      story.classList.toggle('is-pinned', tall.matches);
-      stale = true; now = -1; queue();
-    }
     window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', function () { stale = true; queue(); });
-    if ('ResizeObserver' in window) new ResizeObserver(function () { stale = true; queue(); }).observe(document.body);
-    if (tall.addEventListener) tall.addEventListener('change', setMode);
-    setMode();
-    if (now < 0) pick(0, 0);
-
-    /* not pinned: follow the step in the middle of the screen */
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver(function (es) {
-        if (story.classList.contains('is-pinned')) return;
-        es.forEach(function (e) { if (e.isIntersecting) pick(steps.indexOf(e.target), 1); });
-      }, { rootMargin: '-48% 0px -48% 0px' });
-      steps.forEach(function (s) { io.observe(s); });
-    }
+    window.addEventListener('resize', queue);
+    update();
 
     $$('canvas[data-transport]').forEach(function (m) {         /* small copies, used as pictures elsewhere */
       window.MBTransport.mount(m, { scene: +m.dataset.transport, labels: false });

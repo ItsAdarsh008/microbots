@@ -212,16 +212,43 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 
 /* ============================== carry =============================== */
 .carry { padding: clamp(64px, 11vh, 128px) 0; border-top: 8px solid var(--acc); }
-.story { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: clamp(28px, 4vw, 64px); align-items: start; margin-top: clamp(28px, 5vh, 56px); }
-.story-stage { position: sticky; top: calc(var(--bar) + 24px); }
+/* the story. Without the script (or on a very short screen): the animation, then the five steps as a list.
+   With it (.is-pinned): the animation and one text panel stay put while you scroll, and the steps take turns
+   in the same place, so the text always starts level with the top of the animation. */
+.story { margin-top: clamp(28px, 5vh, 56px); }
 .story-stage .plate-frame { background: var(--paper); border: 1px solid var(--line); }
-.story-steps { counter-reset: s; }
-.story-step { counter-increment: s; min-height: 62vh; display: grid; align-content: center; gap: 10px; padding: 24px 0; opacity: 0.3; transition: opacity 200ms; }
-.story-step:first-child { min-height: 46vh; align-content: start; padding-top: 6px; }
-.story-step:last-child { min-height: 56vh; }
-.story-step.is-now { opacity: 1; }
-.story-step::before { content: counter(s); font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 56px; line-height: 0.9; color: var(--acc); }
+.story-steps { counter-reset: s; display: grid; gap: 28px; margin-top: 28px; }
+.story-step { counter-increment: s; display: grid; align-content: start; gap: 10px; }
+.story-step::before { content: counter(s); font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 48px; line-height: 0.9; color: var(--acc); }
+.story-step h3 { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.15; letter-spacing: -0.01em; }
 .story-step p { font-size: 17px; color: var(--ink-2); max-width: 44ch; }
+.story-note { margin-top: 18px; font-size: 14px; color: var(--fg2); }
+
+/* room for the animation: the story runs from the text's left edge out to the page's right gutter */
+.story.is-pinned { position: relative; margin-top: 0; width: calc(100% + max(0px, (100vw - 20px - 1280px) / 2)); height: calc(var(--n, 5) * 75vh + 100vh - var(--bar)); }
+.story.is-pinned .story-pin {
+  position: sticky; top: var(--bar); height: calc(100vh - var(--bar));
+  display: grid; grid-template-columns: 320px minmax(0, 1fr); grid-template-areas: "side stage";
+  column-gap: clamp(28px, 3.4vw, 56px); align-content: center; align-items: start;
+}
+.story.is-pinned .story-stage { grid-area: stage; width: min(100%, (100vh - var(--bar) - 72px) * 1000 / 560); }
+.story.is-pinned .story-side { grid-area: side; }
+.story.is-pinned .story-steps { margin-top: 22px; gap: 0; }
+.story.is-pinned .story-step { grid-area: 1 / 1; opacity: 0; visibility: hidden; transition: opacity 160ms ease, visibility 0s linear 160ms; }
+.story.is-pinned .story-step.is-now { opacity: 1; visibility: visible; transition: opacity 160ms ease 60ms; }
+.story.is-pinned .story-step::before { content: none; }            /* the tabs carry the numbers */
+
+/* the five scenes as tabs: where you are, how far through it, and a way to jump */
+.story-tabs { display: flex; gap: 6px; }
+.story-tabs button {
+  position: relative; width: 52px; height: 52px; padding: 0; border: 1px solid var(--line); border-radius: 6px; background: var(--paper);
+  font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 30px; line-height: 1; color: var(--ink-2);
+  cursor: pointer; overflow: hidden; transition: color 140ms, border-color 140ms;
+}
+.story-tabs button::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: var(--acc); transform-origin: left; transform: scaleX(var(--read, 0)); }
+.story-tabs button:hover { color: var(--ink); border-color: var(--ink-2); }
+.story-tabs button[aria-current="step"] { color: var(--acc); border-color: var(--ink); }
+.story-tabs button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 
 .carry-compare, .carry-bot, .carry-open { margin-top: clamp(56px, 10vh, 112px); }
 .carry-compare table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 16.5px; }
@@ -334,10 +361,15 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 
   .heal-grid, .flow-grid, .carry-bot, .open-grid { grid-template-columns: minmax(0, 1fr); }
   .flow-grid { align-items: start; }
-  .story { grid-template-columns: minmax(0, 1fr); gap: 0; }
-  .story-stage { top: var(--bar); z-index: 5; background: var(--paper); margin: 0 calc(-1 * var(--gutter)); padding: 10px var(--gutter) 12px; border-bottom: 1px solid var(--line); }
-  .story-stage figcaption { display: none; }
-  .story-step, .story-step:first-child, .story-step:last-child { min-height: 58vh; align-content: center; }
+  /* phones and narrow windows: the animation edge to edge on top, the text under it */
+  .story.is-pinned { width: auto; height: calc(var(--n, 5) * 70svh + 100svh - var(--bar)); }
+  .story.is-pinned .story-pin { height: calc(100svh - var(--bar)); grid-template-columns: minmax(0, 1fr); grid-template-areas: "stage" "side"; align-content: start; padding-top: 12px; }
+  .story.is-pinned .story-stage { width: auto; margin: 0 calc(-1 * var(--gutter)); }
+  .story.is-pinned .story-stage .plate-frame { border-left: 0; border-right: 0; }
+  .story.is-pinned .story-side { padding-top: 16px; }
+  .story.is-pinned .story-steps { margin-top: 16px; }
+  .story-tabs button { width: 44px; height: 44px; font-size: 26px; }
+  .story-step p { font-size: 16px; }
   .group-head .plate { max-width: 360px; }
   .carry-compare tbody th { width: 30%; }
 
@@ -364,12 +396,15 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .plate-toggle, .story-step, .scene { transition: none; }
+  .plate-toggle, .story.is-pinned .story-step, .story-tabs button, .scene { transition: none; }
   .switch-bar { display: none; }
 }
 @media print {
   .bar, .plate-toggle, .controls, .hero-switch { display: none !important; }
-  .story-stage { position: static; }
-  .story-step { opacity: 1; min-height: 0; }
+  .story.is-pinned { height: auto; width: auto; }
+  .story.is-pinned .story-pin { position: static; height: auto; display: block; }
+  .story.is-pinned .story-steps { gap: 28px; }
+  .story.is-pinned .story-step { grid-area: auto; opacity: 1; visibility: visible; }
+  .story-tabs { display: none; }
   .day-date, .group-head { position: static; }
 }

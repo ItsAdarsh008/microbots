@@ -46,7 +46,7 @@
     const doing = $('#hud-doing'), shape = $('#hud-shape'), botsN = $('#hud-bots'), liveOnly = $$('.live-only', hero), bar = $('.switch-bar', hero);
     const desktop = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
     const DUR = { '3d': 12000, '2d': 10600 };
-    let frame = null, mode = 'clip', good = 0, reports = 0, visible = true;
+    let frame = null, mode = 'clip', visible = true;
     let scene = '3d', auto = !reduced, timer = 0, shapeNow = '';
     let flat = null, last3d = null;
 
@@ -69,7 +69,7 @@
     function run() {
       const on3 = visible && scene === '3d', on2 = visible && scene === '2d';
       if (mode === 'live') { send(on3 ? 'wake' : 'sleep'); playClip(false); }
-      else { playClip(on3); if (mode === 'testing') send(on3 ? 'wake' : 'sleep'); }   /* the test run sleeps too, off screen or behind the 2D scene */
+      else playClip(on3);
       if (flat) flat.setPaused(!on2);
     }
     function paint() {
@@ -83,13 +83,14 @@
         botsN.textContent = '902'; doing.textContent = 'shape'; shape.textContent = 'Arch';
       }
     }
+    let fill = null;
     function schedule() {
       clearTimeout(timer);
-      bar.classList.remove('is-running');
+      if (fill) { fill.cancel(); fill = null; }
       if (!auto || !visible) { bar.classList.toggle('is-off', !auto); return; }
-      bar.style.setProperty('--dur', DUR[scene] + 'ms');
-      void bar.offsetWidth;                       /* restart the progress line */
-      bar.classList.add('is-running');
+      /* restart the progress line (an animation object, not a class toggle: that forced a layout of the whole page) */
+      const line = bar.firstElementChild;
+      if (line && line.animate) fill = line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: DUR[scene], easing: 'linear', fill: 'forwards' });
       timer = setTimeout(function () { show(scene === '3d' ? '2d' : '3d'); }, DUR[scene]);
     }
     /* coming back to 3D, its clip or simulator has been asleep, and its first frames are slow (the video decoder
@@ -129,6 +130,7 @@
       frame = el('iframe', 'hero-live');
       frame.src = 'demos/sandbox/index.html?embed&bg=%23F3F4F6';
       frame.title = 'The 3D simulator, running live';
+      frame.addEventListener('load', run);         /* messages sent before this were lost: send sleep or wake now */
       $('.scene-3d', stage).appendChild(frame);
     }
     function goLive() {
@@ -144,13 +146,7 @@
       if (m.state === 'wheel') return wheelFromFrame(m.dy);
       if (m.state === 'touched') return takeOver();
       if (m.state === 'failed') { mode = 'failed'; go.hidden = true; return; }
-      if (mode === 'testing') {                  /* is this browser fast enough to swap the clip for the real thing? */
-        reports++;
-        /* it shares the page's main thread, so 30 fps here means a stuttering page: only swap in near 60 */
-        if (m.frames > 20 && m.fps >= 52) good++; else if (m.frames > 20) good = 0;
-        if (good >= 4) goLive();
-        else if (reports > 36) { mode = 'clip'; send('sleep'); }
-      }
+      if (m.state === 'ready') run();            /* a sleep sent before it had loaded was lost: tell it again */
       if (mode !== 'live') return;
       last3d = m;
       if (scene !== '3d') return;
@@ -179,8 +175,9 @@
       if (w) send('text', w);
     });
 
+    /* the clip is a recording of this same simulator. The live one only loads when someone asks for it ("Take control"):
+       loading it in the background to test the machine cost seconds of the page's main thread just as people start scrolling */
     paint(); run(); schedule();
-    if (desktop && !reduced) { mode = 'testing'; load(); }      /* on a desktop, try the live simulator behind the clip */
   }
 
   /* ================================================================ lizard */
@@ -189,13 +186,13 @@
     if (!stage) return;
     let frame = null, visible = false;
     const send = function (cmd) { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ mb: 'cmd', cmd: cmd }, '*'); };
-    onScreen(stage, function (v) {
-      visible = v;
-      if (v && !frame) {
+    onScreen(stage, function (near) {                /* load a little early, so it's ready when it scrolls in */
+      if (near && !frame) {
         frame = el('iframe'); frame.src = stage.dataset.src; frame.title = 'The lizard: a live particle swarm';
         stage.appendChild(frame);
-      } else send(v ? 'wake' : 'sleep');
+      }
     }, '500px');
+    onScreen(stage, function (v) { visible = v; send(v ? 'wake' : 'sleep'); });   /* but only run it while it's on screen */
     window.addEventListener('message', function (e) {
       const m = e.data;
       if (!m || m.mb !== 'lizard' || !frame || e.source !== frame.contentWindow) return;
@@ -400,22 +397,31 @@
     const links = $$('.bar-nav a[href^="#"]').map(function (a) { return { a: a, t: $(a.getAttribute('href')) }; }).filter(function (l) { return l.t; });
     if (!links.length) return;
     links.forEach(function (l) { l.a.dataset.spy = ''; });
-    let queued = false;
+    /* measure where the sections are only when the page changes size; scrolling is then just arithmetic, no layout */
+    let queued = false, stale = true, end = 0;
+    function measure() {
+      end = document.documentElement.scrollHeight;
+      links.forEach(function (l) { l.top = l.t.getBoundingClientRect().top + window.scrollY; });
+      stale = false;
+    }
     function update() {
       queued = false;
-      const y = window.scrollY + window.innerHeight * 0.35, end = document.documentElement.scrollHeight;
+      if (stale) measure();
+      const y = window.scrollY + window.innerHeight * 0.35;
       links.forEach(function (l, i) {
-        const top = l.t.getBoundingClientRect().top + window.scrollY;
-        const next = links[i + 1] ? links[i + 1].t.getBoundingClientRect().top + window.scrollY : end;
+        const top = l.top, next = links[i + 1] ? links[i + 1].top : end;
         const lastStop = links[i + 1] ? next : end - window.innerHeight * 0.65;   /* the last one fills when the page bottoms out */
         const on = y >= top && y < next;
-        if (on) l.a.setAttribute('aria-current', 'true'); else l.a.removeAttribute('aria-current');
-        l.a.style.setProperty('--read', on ? Math.min(1, Math.max(0, (y - top) / Math.max(1, lastStop - top))).toFixed(3) : 0);
+        const read = on ? Math.min(1, Math.max(0, (y - top) / Math.max(1, lastStop - top))).toFixed(3) : '0';
+        if (on !== l.on) { l.on = on; if (on) l.a.setAttribute('aria-current', 'true'); else l.a.removeAttribute('aria-current'); }
+        if (read !== l.read) { l.read = read; l.a.style.setProperty('--read', read); }
       });
     }
     function queue() { if (!queued) { queued = true; requestAnimationFrame(update); } }
+    function remeasure() { stale = true; queue(); }
     window.addEventListener('scroll', queue, { passive: true });
-    window.addEventListener('resize', queue);
+    window.addEventListener('resize', remeasure);
+    if ('ResizeObserver' in window) new ResizeObserver(remeasure).observe(document.body);   /* images and demos loading in move things */
     update();
   })();
 

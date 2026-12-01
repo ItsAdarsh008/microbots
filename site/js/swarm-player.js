@@ -110,8 +110,9 @@ window.MBSwarm = (function () {
   };
   Player.prototype.setPaused = function (p) { this.paused = p; if (!p) this.kick(); };
 
-  Player.prototype.dots = function (pts, n, cx, cy, s, r, color, keep, want) {
+  Player.prototype.dots = function (pts, n, cx, cy, s, r, color, keep, want, dx, dy) {
     const ctx = this.ctx; ctx.fillStyle = color; ctx.beginPath();
+    cx += dx || 0; cy += dy || 0;
     for (let i = 0; i < n; i++) {
       if (keep && !!keep[i] !== want) continue;
       const x = cx + pts[2 * i] * s, y = cy - pts[2 * i + 1] * s;
@@ -128,8 +129,30 @@ window.MBSwarm = (function () {
     if (sq.shape !== this.shape) { this.shape = sq.shape; if (this.o.onShape) this.o.onShape(sq.shape, sq.n); }
   };
 
+  /* the wall: 24 shapes, each forming, holding, letting go and resting on its own clock. 6,144 dots, so only the
+     shapes whose bots moved since the last frame are redrawn; the ones holding still are left as they are */
+  Player.prototype.drawWall = function (t) {
+    const ctx = this.ctx, W = this.W, H = this.H, D = this.D, q = D.q, Wl = D.wall, cols = W >= H ? 6 : 4, rows = Math.ceil(Wl.length / cols);
+    const cell = Math.min(W / cols, H / rows), x0 = (W - cell * cols) / 2, y0 = (H - cell * rows) / 2;
+    const key = W + 'x' + H;
+    if (this.wallKey !== key || !this.wallU) { this.wallKey = key; this.wallU = new Float64Array(Wl.length).fill(-1); ctx.clearRect(0, 0, W, H); }
+    for (let i = 0; i < Wl.length; i++) {
+      const sq = Wl[i], cc = i % cols, rr = Math.floor(i / cols);
+      const u = reduced ? 1 : cycle(Math.max(0, t - 0.1 - 0.07 * (cc + rr)), 2.4, 4.5, 1.0, 0.3)[1];
+      if (u === this.wallU[i]) continue;
+      this.wallU[i] = u;
+      const px = x0 + (cc + 0.5) * cell, py = y0 + (rr + 0.5) * cell, sc = cell * 0.5;
+      ctx.save(); ctx.beginPath(); ctx.rect(px - sc, py - sc, cell, cell); ctx.clip();
+      ctx.clearRect(px - sc, py - sc, cell, cell);
+      this.ghost(sq, px, py, sc, 1);
+      this.dots(seqAt(sq, u, q), sq.n, px, py, sc, Math.max(0.6, 0.33 * sq.sp * sc), this.o.dot);
+      ctx.restore();
+    }
+  };
+
   Player.prototype.draw = function () {
     const ctx = this.ctx, W = this.W, H = this.H, D = this.D, q = D.q, t = reduced ? 1e9 : this.t;
+    if (this.mode === 'wall') return this.drawWall(t);
     ctx.clearRect(0, 0, W, H);
     const m = Math.min(W, H);
 
@@ -147,9 +170,7 @@ window.MBSwarm = (function () {
         this.mv[i] = dx * dx + dy * dy > lim2 ? 1 : 0;
       }
       this.prev.set(P);
-      ctx.fillStyle = 'rgba(15,18,28,0.15)'; ctx.beginPath();
-      for (let i = 0; i < sq.n; i++) { const x = cx + P[2 * i] * s + r * 0.25, y = cy - P[2 * i + 1] * s + r * 0.45; ctx.moveTo(x + r, y); ctx.arc(x, y, r * 1.04, 0, TAU); }
-      ctx.fill();
+      this.dots(P, sq.n, cx, cy, s, r * 1.04, 'rgba(15,18,28,0.15)', null, false, r * 0.25, r * 0.45);
       this.dots(P, sq.n, cx, cy, s, r, o.dot, this.mv, false);
       this.dots(P, sq.n, cx, cy, s, r, o.accent, this.mv, true);
       return;
@@ -162,19 +183,6 @@ window.MBSwarm = (function () {
       this.dots(P, sq.n, cx, cy, s, r, this.o.dot);
       this.dots(P, sq.n, cx, cy, s, r * 0.8, this.o.lid);
       this.dots(P, sq.n, cx, cy, s, r * 0.22, this.o.accent);
-      return;
-    }
-
-    if (this.mode === 'wall') {
-      const Wl = D.wall, cols = W >= H ? 6 : 4, rows = Math.ceil(Wl.length / cols);
-      const cell = Math.min(W / cols, H / rows), x0 = (W - cell * cols) / 2, y0 = (H - cell * rows) / 2;
-      for (let i = 0; i < Wl.length; i++) {
-        const sq = Wl[i], cc = i % cols, rr = Math.floor(i / cols);
-        const px = x0 + (cc + 0.5) * cell, py = y0 + (rr + 0.5) * cell, sc = cell * 0.5;
-        const u = reduced ? 1 : cycle(Math.max(0, t - 0.1 - 0.07 * (cc + rr)), 2.4, 4.5, 1.0, 0.3)[1];
-        this.ghost(sq, px, py, sc, 1);
-        this.dots(seqAt(sq, u, q), sq.n, px, py, sc, Math.max(0.6, 0.33 * sq.sp * sc), this.o.dot);
-      }
       return;
     }
 

@@ -152,9 +152,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .hero-switch button:hover, .hero-switch button[aria-pressed="true"] { color: var(--ink); }
 .switch-bar { grid-column: 1 / -1; height: 2px; background: var(--line); overflow: hidden; }
 .switch-bar i { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); }
-.switch-bar.is-running i { animation: fill var(--dur, 12s) linear forwards; }
 .switch-bar.is-off { visibility: hidden; }
-@keyframes fill { to { transform: scaleX(1); } }
 .hero[data-scene="2d"] .controls-live, .hero[data-scene="2d"] .live-only { display: none; }
 .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); font-size: clamp(26px, 3vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; }
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }

@@ -160,10 +160,18 @@
   setLook(false);
   speed = +(Q.get('speed') || 16);
   pick(LIST[0]);
-  var head = reducedMotion ? 0 : +(Q.get('head') || 45);            /* skip the first empty seconds */
-  for (var i = 0; i < head; i++) tick();
-  updateGhost(); linkCount = updateLinks(); setStats(); draw(1);
-  if (reducedMotion) $('play').click();                             /* start paused; the page offers a Play button */
+  /* skip the first empty seconds. In slices of a few ms, not one long block: this frame shares the page's thread */
+  var head = reducedMotion ? 0 : +(Q.get('head') || 45), wasPlaying = playing;
+  playing = false;
+  (function ahead() {
+    if (asleep) return setTimeout(ahead, 250);                      /* off screen: carry on later */
+    var t = performance.now();
+    while (head > 0 && performance.now() - t < 6) { tick(); head--; }
+    if (head > 0) return setTimeout(ahead, 0);
+    updateGhost(); linkCount = updateLinks(); setStats(); draw(1);
+    playing = wasPlaying;
+    if (reducedMotion) $('play').click();                           /* start paused; the page offers a Play button */
+    report('ready');
+  })();
   new ResizeObserver(frameShot).observe(stage);
-  report('ready');
 })();

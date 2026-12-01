@@ -37,9 +37,12 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 The hero alternates between two scenes, about every eleven seconds, until someone clicks or drags: the 3D simulator,
 and the 2D swarm (a recorded run, with bots still in motion drawn in orange). The two buttons under the tagline pick one.
 
-For the 3D scene, everyone gets the recorded clip first. On a desktop the live simulator loads behind it and reports its frame rate;
-if it holds 30 frames a second it replaces the clip, otherwise the clip stays and a button offers to run it live anyway.
-Phones always start with the clip and the button. The simulator itself drops its shadows, then its resolution, if it can't keep up.
+For the 3D scene, everyone gets the recorded clip, and "Take control" swaps in the live simulator. It used to load behind the
+clip on desktops to test the machine, but it shares the page's main thread, and that test cost seconds of it just as people
+start scrolling. The simulator drops its shadows, then its resolution, if it can't keep up.
+
+`distanceField` in the sandbox shares its cell tests across the maps one step builds (about 3x faster per step). The change is
+in `linking/sandbox/index.html` too, so the refresh below keeps it; a seeded run gives the same bot positions as before.
 
 ## Refresh the copied demos
 

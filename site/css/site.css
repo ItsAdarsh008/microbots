@@ -249,17 +249,20 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .story-step:last-child { min-height: calc(100vh - var(--bar) - 140px); }        /* long enough to sit beside the animation too */
 .story-step::before { content: counter(s); font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 56px; line-height: 0.9; color: var(--acc); }
 .story-step h3 { font-size: clamp(22px, 1.9vw, 27px); line-height: 1.15; letter-spacing: -0.01em; }
-/* each step as notes: a short label in its own column, the point beside it, a hairline between */
-.notes { margin-top: 8px; border-top: 1px solid var(--line); }
-.notes li { display: grid; grid-template-columns: 6.2em minmax(0, 1fr); column-gap: 14px; padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 16px; line-height: 1.45; }
-.notes b { font-weight: 600; color: var(--ink); }
-.notes b::before { content: ""; display: inline-block; width: 6px; height: 6px; margin: 0 9px 2px 0; background: var(--acc); vertical-align: middle; }
-.notes span { color: var(--ink-2); }
-/* how many bots each load takes, as numbers you can read at a glance */
-.counts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }
-.counts li { display: grid; gap: 4px; padding: 10px 12px 9px; border: 1px solid var(--line); border-radius: 6px; }
-.counts b { font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 38px; line-height: 0.9; color: var(--ink); }
-.counts span { font-size: 14px; color: var(--ink-2); }
+/* each step's notes are a caption track for the animation: a thin line down the left, and the note for what's
+   happening on screen right now lights up (its segment of the line turns orange) */
+.notes { margin-top: 14px; }
+.notes li { position: relative; padding: 8px 0 8px 18px; font-size: 16.5px; line-height: 1.45; color: var(--ink-2); max-width: 36ch; transition: color 240ms ease; }
+.notes li::before, .notes li::after { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 2px; }
+.notes li::before { background: var(--line); }
+.notes li::after { background: var(--acc); transform: scaleY(0); transform-origin: top; transition: transform 320ms ease; }
+.notes li.is-on { color: var(--ink); }
+.notes li.is-on::after { transform: scaleY(1); }
+/* how many bots each load takes: the numbers, read at a glance */
+.counts { display: flex; gap: clamp(22px, 2.6vw, 34px); margin-top: 12px; }
+.counts li { display: grid; gap: 4px; }
+.counts b { font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 46px; line-height: 0.85; color: var(--ink); }
+.counts span { font-size: 13.5px; color: var(--ink-2); }
 
 .carry-compare, .carry-bot, .carry-open { margin-top: clamp(56px, 10vh, 112px); }
 .carry-compare table { width: 100%; border-collapse: collapse; margin-top: 22px; font-size: 16.5px; }
@@ -386,7 +389,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
   .story-step { min-height: 42vh; }
   .story-step:last-child { min-height: 46vh; }
   .story-step::before { font-size: 46px; }
-  .notes li { font-size: 15.5px; }
+  .notes li { font-size: 16px; max-width: none; }
   .group-head .plate { max-width: 360px; }
   .carry-compare tbody th { width: 30%; }
 
@@ -413,7 +416,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .plate-toggle, .story-step, .story-toc button, .scene { transition: none; }
+  .plate-toggle, .story-step, .story-toc button, .notes li, .notes li::after, .scene { transition: none; }
   .switch-bar { display: none; }
 }
 @media print {

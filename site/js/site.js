@@ -375,14 +375,29 @@
   function wireStory() {
     const story = $('#story'), c = $('#transport');
     if (!story || !c || !window.MBTransport) return;
-    const steps = $$('.story-step', story), stage = $('.story-stage', story), p = window.MBTransport.mount(c, { scene: 0 });
+    const steps = $$('.story-step', story), stage = $('.story-stage', story);
+    /* the notes follow the animation: each says when it applies (data-at, in the animation's phases), and the one for
+       what's on screen now lights up */
+    const notes = steps.map(function (st) { return $$('.notes li', st).map(function (li) { return { li: li, at: +li.dataset.at || 0 }; }); });
+    let lit = null;
+    function caption(clock, scene) {
+      const list = notes[scene] || [];
+      let on = null;
+      list.forEach(function (n) { if (clock >= n.at) on = n; });
+      if (on === lit) return;
+      if (lit) lit.li.classList.remove('is-on');
+      if (on) on.li.classList.add('is-on');
+      lit = on;
+    }
+    const p = window.MBTransport.mount(c, { scene: 0, onTick: caption });
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
     const narrow = window.matchMedia('(max-width: 899px)');
     const tocList = $('.story-toc', story), toc = tocList ? $$('li', tocList) : [];
     if (tocList) tocList.classList.add('is-live');
     toc.forEach(function (li, k) {                 /* an icon takes you to its step, lined up with the animation */
       li.firstElementChild.addEventListener('click', function () {
-        const r = stage.getBoundingClientRect(), target = narrow.matches ? r.bottom + 24 : r.top;
+        /* where the step should end up: level with the animation once it has pinned (it may not have yet) */
+        const stuck = parseFloat(getComputedStyle(stage).top) || 0, target = narrow.matches ? stuck + stage.offsetHeight + 24 : stuck;
         const y = window.scrollY + steps[k].getBoundingClientRect().top - target + 2;
         if (lenis) lenis.scrollTo(y); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
       });

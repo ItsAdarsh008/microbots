@@ -110,6 +110,7 @@
     <div class="heal-copy">
       <h2 id="heal-title">Hurt it.<br>It heals.</h2>
       <p class="lede">A thousand dots, each running the same tiny neural network and sensing only the dots beside it. Nobody tells them the lizard is damaged. The ones next to the wound notice.</p>
+      <button type="button" class="cta" id="liz-go">Take control</button>
       <div class="row" role="group" aria-label="Damage the lizard">
         <button type="button" class="chip" data-lizard="wipe">Wipe its head</button>
         <button type="button" class="chip" data-lizard="rip-foot">Tear off a foot</button>
@@ -121,9 +122,12 @@
         <div><dt>shape match</dt><dd id="liz-match">&ndash;</dd></div>
         <div><dt>step</dt><dd id="liz-step">0</dd></div>
       </dl>
-      <p class="fine">Live. Drag across it to wipe a hole. <a href="demos/lizard/index.html">Full demo</a></p>
+      <p class="fine"><span class="live-only" hidden>Live. Drag across it to wipe a hole. </span><a href="demos/lizard/index.html">Full demo</a></p>
     </div>
     <div class="heal-stage" id="heal-stage" data-src="demos/lizard/index.html?embed">
+      <video class="heal-clip" id="heal-clip" muted loop playsinline preload="metadata" poster="media/heal-lizard.jpg" aria-label="A lizard made of green dots heals after being wiped, torn and cut.">
+        <source src="media/heal-lizard.mp4" type="video/mp4">
+      </video>
       <noscript><img src="media/k-lizard-repair.jpg" alt="Three lizards made of green dots, each healing after damage."></noscript>
     </div>
   </div>

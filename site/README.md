@@ -28,7 +28,7 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 | `demos/lizard/` | The particle demo, copied from `phase3/npa/web/` on `phase3-npa-particle-nca` (own weights only), plus one line that loads `demos/embed-lizard.js`. **Changed from the original:** the simulation runs in `worker.js`, and `index.html` only draws the frames it sends back. One step takes ~20 ms, and on the page's thread it made the whole site stutter. |
 | `demos/embed-*.js` | Turn each demo into a bare stage when its URL has `?embed`: hide the panels, restyle, take commands from the page, report numbers back. They press the demos' own controls; the simulations are unchanged. Without `?embed` they do nothing. |
 | `data/swarm-*.js` | Recorded swarm runs, from `pitch/data/swarm.js` on `pitch-3d`, split by where they are used: `top` (six shapes for the hero), `more` (the 24 unseen shapes and the cut-and-refill run), `pucks` (the 40-bot run). |
-| `media/` | Clips and images. `hero-arch*.mp4` is a frame-by-frame recording of the embedded sandbox (902-bot arch: build, cut, repair). |
+| `media/` | Clips and images. `hero-arch*.mp4` is a frame-by-frame recording of the embedded sandbox (902-bot arch: build, cut, repair). `heal-lizard.mp4` is the same for the lizard (head wiped, foot torn off, both regrow); the live lizard only loads when someone clicks Take control, the clip or a damage button. |
 | `fonts/` | Handjet and IBM Plex Sans, both under the SIL Open Font License, self-hosted. |
 
 ## How the hero decides what to show

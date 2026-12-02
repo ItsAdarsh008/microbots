@@ -173,27 +173,51 @@
 
   /* ================================================================ lizard */
   function wireLizard() {
-    const stage = $('#heal-stage');
+    const stage = $('#heal-stage'), clip = $('#heal-clip'), go = $('#liz-go');
     if (!stage) return;
-    let frame = null, visible = false;
+    const liveOnly = $$('.live-only', $('#heal'));
+    let frame = null, visible = false, ready = false, queue = [];
     const send = function (cmd) { if (frame && frame.contentWindow) frame.contentWindow.postMessage({ mb: 'cmd', cmd: cmd }, '*'); };
-    onScreen(stage, function (near) {                /* load a little early, so it's ready when it scrolls in */
-      if (near && !frame) {
-        frame = el('iframe'); frame.src = stage.dataset.src; frame.title = 'The lizard: a live particle swarm';
-        stage.appendChild(frame);
-      }
-    }, '500px');
-    onScreen(stage, function (v) { visible = v; send(v ? 'wake' : 'sleep'); });   /* but only run it while it's on screen */
+    function playClip(on) {
+      if (!clip) return;
+      if (on && !reduced) { const p = clip.play(); if (p && p.catch) p.catch(function () {}); } else clip.pause();
+    }
+    /* the clip stands in until someone asks for the live swarm: no frame is loaded before that */
+    function goLive() {
+      if (frame) return;
+      frame = el('iframe'); frame.src = stage.dataset.src; frame.title = 'The lizard: a live particle swarm';
+      stage.appendChild(frame);
+      go.hidden = true;
+    }
+    function live() {                                /* the frame has reported ready: fade across */
+      ready = true;
+      stage.classList.add('is-live');
+      liveOnly.forEach(function (d) { d.hidden = false; });
+      playClip(false);
+      send(visible ? 'wake' : 'sleep');
+      queue.forEach(send); queue = [];
+    }
+    onScreen(stage, function (v) {
+      visible = v;
+      if (ready) send(v ? 'wake' : 'sleep'); else playClip(v);
+    });
+    go.addEventListener('click', goLive);
+    stage.addEventListener('click', goLive);
+    $$('[data-lizard]').forEach(function (b) {
+      b.addEventListener('click', function () {
+        if (ready) return send(b.dataset.lizard);
+        queue.push(b.dataset.lizard); goLive();
+      });
+    });
     window.addEventListener('message', function (e) {
       const m = e.data;
       if (!m || m.mb !== 'lizard' || !frame || e.source !== frame.contentWindow) return;
       if (m.state === 'wheel') return wheelFromFrame(m.dy);
-      if (m.state === 'ready' && !visible) send('sleep');
+      if (m.state === 'ready' && !ready) live();
       if (m.particles && m.particles !== '-') $('#liz-n').textContent = m.particles;
       if (m.match && m.match !== '-') $('#liz-match').textContent = m.match;
       if (m.step !== undefined) $('#liz-step').textContent = m.step;
     });
-    $$('[data-lizard]').forEach(function (b) { b.addEventListener('click', function () { send(b.dataset.lizard); }); });
   }
 
   /* ================================================================ plates */

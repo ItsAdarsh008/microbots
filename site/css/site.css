@@ -189,7 +189,14 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .heal .chip { background: transparent; color: var(--night-fg); border-color: #4A505B; }
 .heal .chip:hover { background: var(--night-fg); color: var(--night); border-color: var(--night-fg); }
 .heal-stage { position: relative; aspect-ratio: 1; width: min(100%, 78vh, 680px); justify-self: center; background: var(--night); }
-.heal-stage iframe, .heal-stage img { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.heal-stage iframe, .heal-stage img, .heal-clip { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; object-fit: contain; }
+.heal-stage { cursor: pointer; }
+.heal-stage iframe { opacity: 0; pointer-events: none; transition: opacity 180ms ease; }
+.heal-clip { transition: opacity 180ms ease, visibility 0s linear 180ms; }
+.heal-stage.is-live { cursor: auto; }
+.heal-stage.is-live iframe { opacity: 1; pointer-events: auto; }
+.heal-stage.is-live .heal-clip { opacity: 0; visibility: hidden; }
+.heal .cta:hover { background: var(--night-fg); color: var(--night); }
 
 /* ================================ flow ================================ */
 .flow { padding: clamp(48px, 8vh, 88px) 0; }

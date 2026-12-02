@@ -378,6 +378,24 @@
     const steps = $$('.story-step', story), stage = $('.story-stage', story);
     const p = window.MBTransport.mount(c, { scene: 0 });
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
+    /* while choosing how the paragraphs are set: ?text=a, b or c (see css). Same words in all three */
+    const look = (new URLSearchParams(location.search).get('text') || '').toLowerCase();
+    if (/^[abc]$/.test(look)) {
+      story.classList.add('text-' + look);
+      const KEY = ['goes round a corner without rotating', 'losing one changes little', 'A bigger box needs more bots, not a bigger robot.',
+                   'Here the outline is whatever needs moving.', 'The load doesn’t wait for a battery.'];
+      steps.forEach(function (st, k) {
+        const para = $('p', st); if (!para) return;
+        const t = para.textContent;
+        if (look === 'b') {
+          const cut = t.search(/[.?!]\s/) + 1;
+          if (cut > 0) { para.textContent = ''; const lead = el('span', 'lead'); lead.textContent = t.slice(0, cut); para.appendChild(lead); para.appendChild(document.createTextNode(t.slice(cut).trim())); }
+        } else if (look === 'c' && KEY[k] && t.indexOf(KEY[k]) >= 0) {
+          const i = t.indexOf(KEY[k]), m = el('mark'); m.textContent = KEY[k];
+          para.textContent = t.slice(0, i); para.appendChild(m); para.appendChild(document.createTextNode(t.slice(i + KEY[k].length)));
+        }
+      });
+    }
     const narrow = window.matchMedia('(max-width: 899px)');
     const tocList = $('.story-toc', story), toc = tocList ? $$('li', tocList) : [];
     if (tocList) tocList.classList.add('is-live');

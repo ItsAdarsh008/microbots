@@ -19,7 +19,7 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 | --- | --- |
 | `index.html` | The page. Hero, simulator sections and the first-job section are written here. |
 | `js/content.js` | **All lab-notebook entries and the reading list.** Add a milestone by adding one object; the file's header explains the fields. |
-| `js/site.js` | Starts smooth scrolling, runs the hero (which switches between the 3D simulator and the 2D swarm), the lizard, playback and the carrying story, and builds the notebook. |
+| `js/site.js` | Runs the hero (which switches between the 3D simulator and the 2D swarm), the lizard, playback and the carrying story, and builds the notebook. |
 | `js/transport.js` | The first-job animations: five scenes (carry, a bot dies, mixed sizes, odd shapes, swapping out to charge) on one stage. The page changes scene as you scroll. Scripted concepts, not simulations. |
 | `js/swarm-player.js` | Plays back recorded runs of the learned 2D swarm on a canvas. It draws recorded positions; it does not simulate. |
 | `css/site.css` | The theme. Its header comment states the rules. |
@@ -30,7 +30,6 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 | `data/swarm-*.js` | Recorded swarm runs, from `pitch/data/swarm.js` on `pitch-3d`, split by where they are used: `top` (six shapes for the hero), `more` (the 24 unseen shapes and the cut-and-refill run), `pucks` (the 40-bot run). |
 | `media/` | Clips and images. `hero-arch*.mp4` is a frame-by-frame recording of the embedded sandbox (902-bot arch: build, cut, repair). |
 | `fonts/` | Handjet and IBM Plex Sans, both under the SIL Open Font License, self-hosted. |
-| `vendor/` | Lenis 1.3.30 (smooth scrolling, MIT licence, from npm), self-hosted. It switches itself off for people who ask for reduced motion. |
 
 ## How the hero decides what to show
 

@@ -1,5 +1,4 @@
 /* Wires the page together:
-   - smooth scrolling (Lenis)
    - the hero: switches between the 3D simulator and the 2D swarm. The 3D side is a recorded clip,
      replaced by the live simulator when the browser can run it smoothly
    - the lizard: the live particle swarm, loaded when it comes near the screen
@@ -25,16 +24,8 @@
     new IntersectionObserver(function (es) { fn(es[0].isIntersecting); }, { rootMargin: margin || '0px' }).observe(node);
   }
 
-  /* ========================================================= smooth scroll */
-  let lenis = null;
-  if (window.Lenis && !reduced) {
-    try { lenis = new window.Lenis({ autoRaf: true, anchors: { offset: -60 } }); } catch (e) { lenis = null; }
-  }
   /* the live simulators sit in frames, which swallow the wheel: they pass it up, and it scrolls the page from here */
-  function wheelFromFrame(dy) {
-    if (lenis) lenis.scrollTo(Math.max(0, lenis.targetScroll + dy), { lerp: 0.12 });
-    else window.scrollBy(0, dy);
-  }
+  function wheelFromFrame(dy) { window.scrollBy({ top: dy, behavior: 'instant' }); }
 
   /* ================================================================== hero */
   const SHAPE = { 'emoji star': 'Star', 'emoji snowflake': 'Snowflake', 'emoji ring': 'Ring', 'emoji bone': 'Bone', 'held-out #5': 'Flower', 'held-out #17': 'Crescent' };
@@ -404,7 +395,7 @@
         /* where the step should end up: level with the animation once it has pinned (it may not have yet) */
         const stuck = parseFloat(getComputedStyle(stage).top) || 0, target = narrow.matches ? stuck + stage.offsetHeight + 24 : stuck;
         const y = window.scrollY + steps[k].getBoundingClientRect().top - target + 2;
-        if (lenis) lenis.scrollTo(y); else window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
+        window.scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
       });
     });
     let now = -1, queued = false;

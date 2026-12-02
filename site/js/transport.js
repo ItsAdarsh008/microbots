@@ -195,11 +195,6 @@ window.MBTransport = (function () {
     if (reduced) t = at[3] + sc.carry * 0.6;
     else for (;;) { at = timeline(sc, leg % 2 === 1); if (t < at[7]) break; t -= at[7]; leg++; }
     const fromB = leg % 2 === 1;
-    /* where we are in the loop, for the page's captions: the phase (0 wait, 1 gather, 2 lift, 3 carry, 4 lower,
-       5 scatter, 6 rest) plus how far through it, so 3.5 is halfway through the carry */
-    let ph = 0; while (ph < 6 && t >= at[ph + 1]) ph++;
-    this.clock = ph + clamp((t - at[ph]) / (at[ph + 1] - at[ph]), 0, 1);
-    if (this.o.onTick) this.o.onTick(this.clock, this.scene);
     const prog = (i, tt) => clamp(((tt === undefined ? t : tt) - at[i]) / (at[i + 1] - at[i]), 0, 1);
     const n = sc.loads.length, gap = 0.13, span = 1 - gap * (n - 1);
     const travel = (L, tt) => {                       /* loads in a convoy leave one after another, leader first */

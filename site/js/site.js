@@ -376,20 +376,7 @@
     const story = $('#story'), c = $('#transport');
     if (!story || !c || !window.MBTransport) return;
     const steps = $$('.story-step', story), stage = $('.story-stage', story);
-    /* the notes follow the animation: each says when it applies (data-at, in the animation's phases), and the one for
-       what's on screen now lights up */
-    const notes = steps.map(function (st) { return $$('.notes li', st).map(function (li) { return { li: li, at: +li.dataset.at || 0 }; }); });
-    let lit = null;
-    function caption(clock, scene) {
-      const list = notes[scene] || [];
-      let on = null;
-      list.forEach(function (n) { if (clock >= n.at) on = n; });
-      if (on === lit) return;
-      if (lit) lit.li.classList.remove('is-on');
-      if (on) on.li.classList.add('is-on');
-      lit = on;
-    }
-    const p = window.MBTransport.mount(c, { scene: 0, onTick: caption });
+    const p = window.MBTransport.mount(c, { scene: 0 });
     if (!reduced) toggleButton(c.parentNode, function () { return p.paused; }, function () { p.setPaused(!p.paused); });
     const narrow = window.matchMedia('(max-width: 899px)');
     const tocList = $('.story-toc', story), toc = tocList ? $$('li', tocList) : [];

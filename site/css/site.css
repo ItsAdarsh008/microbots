@@ -151,6 +151,9 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 }
 .hero-switch svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 1.4; stroke-linejoin: round; }
 .hero-switch button:hover, .hero-switch button[aria-pressed="true"] { color: var(--ink); }
+.switch-bar { grid-column: 1 / -1; height: 2px; background: var(--line); overflow: hidden; }
+.switch-bar i { display: block; height: 100%; background: var(--acc); transform-origin: left; transform: scaleX(0); }
+.switch-bar.is-off { visibility: hidden; }
 .hero[data-scene="2d"] .controls-live, .hero[data-scene="2d"] .live-only { display: none; }
 .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); font-size: clamp(26px, 3vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; }
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
@@ -426,6 +429,7 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .plate-toggle, .story-step, .story-toc button, .scene { transition: none; }
+  .switch-bar { display: none; }
 }
 @media print {
   .bar, .plate-toggle, .controls, .hero-switch { display: none !important; }

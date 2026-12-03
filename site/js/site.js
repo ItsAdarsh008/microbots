@@ -34,10 +34,11 @@
   function wireHero() {
     const hero = $('#build'), stage = $('#hero-stage'), clip = $('#hero-clip'), go = $('#go-live'), liveBox = $('#controls-live');
     if (!hero) return;
-    const doing = $('#hud-doing'), shape = $('#hud-shape'), botsN = $('#hud-bots'), liveOnly = $$('.live-only', hero);
+    const doing = $('#hud-doing'), shape = $('#hud-shape'), botsN = $('#hud-bots'), liveOnly = $$('.live-only', hero), bar = $('.switch-bar', hero);
     const desktop = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
+    const DUR = { '3d': 12000, '2d': 10600 };
     let frame = null, mode = 'clip', visible = true;
-    let scene = '3d', shapeNow = '';
+    let scene = '3d', auto = !reduced, timer = 0, shapeNow = '';
     let flat = null, last3d = null;
 
     /* ---- the 2D scene: recorded swarm, drawn as bots on the same floor ---- */
@@ -73,6 +74,16 @@
         botsN.textContent = '902'; doing.textContent = 'shape'; shape.textContent = 'Arch';
       }
     }
+    let fill = null;
+    function schedule() {
+      clearTimeout(timer);
+      if (fill) { fill.cancel(); fill = null; }
+      if (!auto || !visible || document.hidden) { bar.classList.toggle('is-off', !auto); return; }
+      /* restart the progress line (an animation object, not a class toggle: that forced a layout of the whole page) */
+      const line = bar.firstElementChild;
+      if (line && line.animate) fill = line.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: DUR[scene], easing: 'linear', fill: 'forwards' });
+      timer = setTimeout(function () { show(scene === '3d' ? '2d' : '3d'); }, DUR[scene]);
+    }
     /* coming back to 3D, its clip or simulator has been asleep, and its first frames are slow (the video decoder
        restarts from a keyframe, the simulator re-renders its shadows). Wake it while the 2D scene is still showing
        and still moving, and fade across once it is actually running, or after 400 ms at most. */
@@ -94,13 +105,20 @@
     }
     function flip(next) {
       scene = next; hero.dataset.scene = next;
-      paint(); run();
+      paint(); run(); schedule();
     }
+    function takeOver() { if (auto) { auto = false; schedule(); } }     /* once someone drives, stop switching for them */
 
     $$('[data-scene]', $('.hero-switch')).forEach(function (b) {
-      b.addEventListener('click', function () { show(b.dataset.scene); });
+      b.addEventListener('click', function () { takeOver(); show(b.dataset.scene); });
     });
-    onScreen(hero, function (v) { visible = v; run(); });
+    stage.addEventListener('pointerdown', takeOver);
+    onScreen(hero, function (v) { visible = v; run(); schedule(); });
+    /* always open on 3D: the countdown doesn't run in a background tab, and a viewer arriving at the tab (or coming
+       back to the page from history) starts on 3D again, until they drive it themselves */
+    function startOver() { if (!auto) return; if (scene !== '3d') show('3d'); else schedule(); }
+    document.addEventListener('visibilitychange', function () { if (document.hidden) schedule(); else startOver(); });
+    window.addEventListener('pageshow', function (e) { if (e.persisted) startOver(); });
 
     /* ---- the 3D scene: clip first, the live simulator when it can keep up ---- */
     function load() {
@@ -122,7 +140,7 @@
       const m = e.data;
       if (!m || m.mb !== 'sandbox' || !frame || e.source !== frame.contentWindow) return;
       if (m.state === 'wheel') return wheelFromFrame(m.dy);
-      if (m.state === 'touched') return;
+      if (m.state === 'touched') return takeOver();
       if (m.state === 'failed') { mode = 'failed'; go.hidden = true; return; }
       if (m.state === 'ready') run();            /* a sleep sent before it had loaded was lost: tell it again */
       if (mode !== 'live') return;
@@ -137,24 +155,25 @@
     });
 
     go.addEventListener('click', function () {
+      takeOver();
       if (scene !== '3d') show('3d');
       if (!frame) { load(); frame.addEventListener('load', function () { setTimeout(goLive, 400); }); }
       else goLive();
     });
     function drive(sel, key, cmd) {
-      $$(sel).forEach(function (b) { b.addEventListener('click', function () { send(cmd, b.dataset[key]); }); });
+      $$(sel).forEach(function (b) { b.addEventListener('click', function () { takeOver(); send(cmd, b.dataset[key]); }); });
     }
     drive('[data-shape]', 'shape', 'shape'); drive('[data-brain]', 'brain', 'brain'); drive('[data-look]', 'look', 'look');
-    $('#knock').addEventListener('click', function () { send('cut'); });
+    $('#knock').addEventListener('click', function () { takeOver(); send('cut'); });
     $('#word-form').addEventListener('submit', function (e) {
-      e.preventDefault();
+      e.preventDefault(); takeOver();
       const w = $('#word').value.trim();
       if (w) send('text', w);
     });
 
     /* the clip is a recording of this same simulator. The live one only loads when someone asks for it ("Take control"):
        loading it in the background to test the machine cost seconds of the page's main thread just as people start scrolling */
-    paint(); run();
+    paint(); run(); schedule();
   }
 
   /* ================================================================ lizard */
@@ -212,9 +231,9 @@
     const frame = el('div', 'plate-frame' + (m.blend ? ' is-blend' : ''));
     frame.style.setProperty('--ratio', m.crop || m.ratio || (m.w && m.h ? m.w + '/' + m.h : '16/9'));
     if (m.video) {
-      const v = el('video');
+      const v = el('video'); v.disablePictureInPicture = true; v.setAttribute('disablepictureinpicture', '');
       v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'none';
-      v.disablePictureInPicture = true; v.setAttribute('disablepictureinpicture', ''); v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
+      v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
       v.poster = 'media/' + m.video + '.jpg';
       v.setAttribute('aria-label', m.alt || '');
       v.dataset.autoplay = '';

@@ -157,10 +157,22 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .hero[data-scene="2d"] .controls-live, .hero[data-scene="2d"] .live-only { display: none; }
 .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); font-size: clamp(26px, 3vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; }
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.hero-rule { display: flex; align-items: flex-end; gap: 28px; margin-top: 18px; }       /* what that means, drawn: not a boss, a mesh */
-.pic { margin: 0; display: grid; gap: 7px; font-size: 13.5px; line-height: 1.2; font-weight: 500; color: var(--ink-2); }
-.pic svg { width: clamp(136px, 11vw, 160px); height: auto; aspect-ratio: 16 / 9; overflow: visible; }
-.pic small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 400; color: var(--ink-2); }
+.hero-rule { margin-top: 18px; max-width: 460px; }       /* what the project is, as numbers: three candidates, ?rule=a|b|c */
+.rule-var { display: none; position: relative; flex-wrap: wrap; align-items: flex-end; gap: 10px 22px; }
+.hero-rule[data-rule="a"] .rule-var[data-rule="a"], .hero-rule[data-rule="b"] .rule-var[data-rule="b"], .hero-rule[data-rule="c"] .rule-var[data-rule="c"] { display: flex; }
+.rule-nums { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 0; }
+.rule-nums > div { display: flex; flex-direction: column-reverse; }
+.rule-nums dd { margin: 0; font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 34px; line-height: 0.9; font-variant-numeric: tabular-nums; }
+.rule-nums dt { font-size: 13.5px; color: var(--fg2); margin-top: 4px; }
+.rule-tag { flex-basis: 100%; margin: 0; font-size: 13.5px; color: var(--fg2); }
+.rule-var[data-rule="a"] .rule-nums { display: grid; grid-template-columns: repeat(4, auto); justify-content: start; }
+.rule-bot { width: 127px; height: 52px; mix-blend-mode: multiply; }
+.rule-steps { display: flex; align-items: flex-end; gap: 22px; margin: 0; padding: 0; list-style: none; }
+.rule-steps li { display: grid; gap: 8px; align-content: end; }
+.rule-steps svg { display: block; height: auto; }
+.rule-steps li:nth-child(1) svg { width: 18px; }
+.rule-steps li:nth-child(2) svg { width: 56px; }
+.rule-steps li:nth-child(3) svg { width: 104px; }
 .hero-dock {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 3.2vh, 30px);
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; pointer-events: none;
@@ -424,6 +436,10 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
   .carry-compare th, .carry-compare td { padding-right: 10px; }
   .stat dd { font-size: 40px; }
   .hud-nums dd { font-size: 34px; }
+  .rule-nums dd { font-size: 30px; }
+  .rule-var[data-rule="a"] .rule-nums { grid-template-columns: repeat(2, auto); gap: 10px 22px; }
+  .rule-steps { gap: 14px; }
+  .rule-steps li:nth-child(3) svg { width: 84px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

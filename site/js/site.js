@@ -13,6 +13,13 @@
   const $ = (s, r) => (r || document).querySelector(s);
   const $$ = (s, r) => Array.from((r || document).querySelectorAll(s));
 
+  // hero block variant, for comparing designs: ?rule=a|b|c (default a)
+  {
+    const v = new URLSearchParams(location.search).get('rule');
+    const rule = $('.hero-rule');
+    if (rule) rule.dataset.rule = ['a', 'b', 'c'].includes(v) ? v : 'c';
+  }
+
   function el(tag, cls, html) {
     const e = document.createElement(tag);
     if (cls) e.className = cls;

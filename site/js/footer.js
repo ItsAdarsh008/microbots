@@ -37,7 +37,7 @@ window.MBFooter = (function () {
     const ctx = canvas.getContext('2d'), REST = opt.rest || '#ECEEF2', fit = opt.fit;
     /* laid over the hero (fit), the bots start in place and stay close to home: a ripple, not an explosion */
     const intro = !fit, pushR = fit ? 3.4 : 4.2, push = fit ? 3200 : 9000, leash = fit ? 1.8 : Infinity;
-    let bots = [], pitch = 10, W = 0, H = 0, dpr = 1, raf = 0, last = 0, visible = false, started = false;
+    let bots = [], pitch = 10, W = 0, H = 0, dpr = 1, raf = 0, last = 0, visible = false, started = false, played = false, popAt = 0;
     const ptr = { x: -1e4, y: -1e4, on: false };
 
     function layout() {
@@ -75,6 +75,7 @@ window.MBFooter = (function () {
       });
       if (reduced || !intro) bots.forEach(function (b) { b.x = b.hx; b.y = b.hy; b.wait = 0; });
       draw();
+      if (started) popOut();                         /* the hero's opening nudge, if the layout landed after (or just reset) it */
     }
 
     function step(dt) {
@@ -116,6 +117,19 @@ window.MBFooter = (function () {
       draw();
       if (visible && (moving || ptr.on)) raf = requestAnimationFrame(frame);
     }
+    /* hero only, once: the first time the canvas is on screen, nudge every bot just over half a cell off home (drawn orange) and let the spring pull it back */
+    function popOut() {
+      if (!fit || reduced || !bots.length) return;
+      if (played && performance.now() - popAt > 400) return;   /* a re-layout in the opening moment replays it; later ones don't */
+      if (!played) { played = true; popAt = performance.now(); }
+      const w = W / dpr || 1;
+      bots.forEach(function (b) {
+        const a = Math.random() * 6.2832, r = (0.55 + 0.35 * Math.random()) * pitch;   /* just off home: still reads as the word, still drawn orange */
+        b.x = b.hx + Math.cos(a) * r; b.y = b.hy + Math.sin(a) * r;
+        b.wait = b.hx / w * 0.12 + Math.random() * 0.06;            /* short left-to-right ripple, under 0.2s */
+      });
+      draw();
+    }
     function kick() { if (!raf && !reduced) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
     function at(e) { const r = canvas.getBoundingClientRect(); ptr.x = e.clientX - r.left; ptr.y = e.clientY - r.top; ptr.on = true; kick(); }
@@ -129,9 +143,9 @@ window.MBFooter = (function () {
     if ('IntersectionObserver' in window) {
       new IntersectionObserver(function (es) {
         visible = es[0].isIntersecting;
-        if (visible) { started = true; kick(); }
+        if (visible) { started = true; popOut(); kick(); }
       }, { threshold: 0.25 }).observe(canvas);
-    } else { visible = true; started = true; kick(); }
+    } else { visible = true; started = true; popOut(); kick(); }
   }
 
   return { mount: mount };

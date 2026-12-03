@@ -31,7 +31,7 @@
 <section class="hero" id="build" data-scene="3d" aria-labelledby="wordmark">
   <div class="hero-stage" id="hero-stage">
     <div class="scene scene-3d">
-      <video class="hero-clip" id="hero-clip" muted loop playsinline preload="auto" poster="media/hero-arch.jpg"
+      <video disablepictureinpicture class="hero-clip" id="hero-clip" muted loop playsinline preload="auto" poster="media/hero-arch.jpg"
              aria-label="902 black cube robots crawl over each other to build an arch. The middle is knocked out, and spare robots climb up and rebuild it.">
         <source src="media/hero-arch.mp4" type="video/mp4" media="(min-width: 761px)">
         <source src="media/hero-arch-sm.mp4" type="video/mp4">
@@ -60,7 +60,6 @@
     <button type="button" data-scene="2d" aria-pressed="false" aria-label="Show the 2D swarm">
       <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.8 2.8h10.4v10.4H2.8z"/></svg><span>2D</span>
     </button>
-    <span class="switch-bar" aria-hidden="true"><i></i></span>
   </div>
 
   <div class="hero-dock">
@@ -125,7 +124,7 @@
       <p class="fine"><span class="live-only" hidden>Live. Drag across it to wipe a hole. </span><a href="demos/lizard/index.html">Full demo</a></p>
     </div>
     <div class="heal-stage" id="heal-stage" data-src="demos/lizard/index.html?embed">
-      <video class="heal-clip" id="heal-clip" muted loop playsinline preload="metadata" poster="media/heal-lizard.jpg" aria-label="A lizard made of green dots heals after being wiped, torn and cut.">
+      <video disablepictureinpicture class="heal-clip" id="heal-clip" muted loop playsinline preload="metadata" poster="media/heal-lizard.jpg" aria-label="A lizard made of green dots heals after being wiped, torn and cut.">
         <source src="media/heal-lizard.mp4" type="video/mp4">
       </video>
       <noscript><img src="media/k-lizard-repair.jpg" alt="Three lizards made of green dots, each healing after damage."></noscript>

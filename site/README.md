@@ -33,8 +33,8 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 
 ## How the hero decides what to show
 
-The hero alternates between two scenes, about every eleven seconds, until someone clicks or drags: the 3D simulator,
-and the 2D swarm (a recorded run, with bots still in motion drawn in orange). The two buttons under the tagline pick one.
+The hero opens on the 3D simulator and stays there until someone picks the 2D swarm (a recorded run, with bots still in
+motion drawn in orange). The two buttons under the tagline switch between them; nothing changes scene on its own.
 
 For the 3D scene, everyone gets the recorded clip, and "Take control" swaps in the live simulator. It used to load behind the
 clip on desktops to test the machine, but it shares the page's main thread, and that test cost seconds of it just as people

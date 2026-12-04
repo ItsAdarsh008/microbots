@@ -135,12 +135,13 @@
     function goQuiet() {
       if (mode === 'live') return;
       mode = 'live';
-      stage.classList.add('is-live');
+      stage.classList.add('is-live', 'is-quiet');      /* quiet: watch only, the simulator takes no clicks (no cutting) */
       liveOnly.forEach(function (d) { d.hidden = false; });
       paint(); run();
     }
     function goLive() {
       goQuiet();
+      stage.classList.remove('is-quiet');               /* clicking and cutting come with "Take control" */
       go.hidden = true; liveBox.hidden = false;
     }
     function whenLoaded(fn) {                       /* the frame, loaded now or when it finishes; never a second load */

@@ -157,19 +157,16 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .hero[data-scene="2d"] .controls-live, .hero[data-scene="2d"] .live-only { display: none; }
 .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); font-size: clamp(26px, 3vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; }
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-/* under the claim: a word for the 3D swarm to build, then three loops of what else it does (js/hero-icons.js),
-   each a link down to its section. The copy lets the pointer through to the simulator; these take it back. */
-.hero-rule { display: grid; justify-items: start; gap: 10px; width: max-content; margin-top: 18px; }
-.hero-word, .feats a { pointer-events: auto; }
-.hero-word input { width: 124px; }
-.hero-word input:focus, .hero-word input:focus + .chip { border-color: var(--ink); }
-.hero-word input:focus-visible { outline: 0; }
-.hero-word:has(input:focus) { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
-.feats { display: flex; gap: 22px; }
-.feats a { display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 13px; font-weight: 500; line-height: 1; color: var(--ink-2); }
-.feats canvas { width: 44px; height: 44px; }
-.feats a:hover { color: var(--ink); }
-.feats a:hover span { text-decoration: underline; text-decoration-thickness: 1px; }
+/* claim + word box: one column as wide as the claim; the box is a step narrower, so wordmark > claim > box taper.
+   The copy lets the pointer through to the simulator; the form takes it back. */
+.hero-rule { --fs: clamp(26px, 3vw, 44px); width: max-content; }
+.hero-rule .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); }
+.hero-word { display: flex; width: 88%; contain: inline-size; margin-top: clamp(8px, 1.4vh, 14px); pointer-events: auto; }
+.hero-rule .hero-word input { flex: 1 1 auto; min-width: 0; width: auto; height: 1.6em; box-sizing: border-box; font-size: clamp(22px, 2.6vw, 38px); font-weight: 600; letter-spacing: -0.02em; padding: 0 0.4em; color: var(--ink); background: var(--paper); border: 2px solid var(--ink); border-right: 0; border-radius: 0; }
+.hero-rule .hero-word input:focus, .hero-word input:focus-visible { outline: 0; border-color: var(--acc); }
+.hero-rule .hero-word .chip { box-sizing: border-box; font-size: clamp(16px, 1.7vw, 24px); font-weight: 600; padding: 0 0.9em; background: var(--ink); color: var(--paper); border: 2px solid var(--ink); border-radius: 0; }
+.hero-rule .hero-word .chip:hover { background: var(--acc); border-color: var(--acc); color: #000; }
+.hero-word:focus-within .chip { border-color: var(--acc); }
 .hero-dock {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 3.2vh, 30px);
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; pointer-events: none;

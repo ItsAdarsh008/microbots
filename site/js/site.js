@@ -209,14 +209,6 @@
     paint(); run(); schedule();
   }
 
-  /* the three loops under the claim (js/hero-icons.js): one animation loop for all three, only while the hero shows */
-  function wireIcons() {
-    const cs = $$('.feats canvas[data-icon]');
-    if (!cs.length || !window.MBIcons) return;
-    const icons = window.MBIcons.mount(cs);
-    onScreen($('#build'), function (v) { icons.setPaused(!v); });
-  }
-
   /* ================================================================ lizard */
   function wireLizard() {
     const stage = $('#heal-stage'), clip = $('#heal-clip'), go = $('#liz-go');
@@ -563,7 +555,6 @@
   renderNotebook();
   renderResearch();
   wireHero();
-  wireIcons();
   wireLizard();
   wireVideos();
   wireSwarms();

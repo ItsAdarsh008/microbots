@@ -95,6 +95,7 @@ window.MBFooter = (function () {
           const ox = b.x - b.hx, oy = b.y - b.hy, o = Math.hypot(ox, oy);
           if (o > L) { b.x = b.hx + ox / o * L; b.y = b.hy + oy / o * L; b.vx *= 0.5; b.vy *= 0.5; }
         }
+        if (b.hot && Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) < 0.12 * pitch && Math.abs(b.vx) + Math.abs(b.vy) < 20) b.hot = false;   /* landed */
         if (Math.abs(b.vx) + Math.abs(b.vy) > 6 || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > 0.6) moving = true;
       }
       return moving;
@@ -105,7 +106,7 @@ window.MBFooter = (function () {
       for (let pass = 0; pass < 2; pass++) {
         ctx.fillStyle = pass ? MOVE : REST;
         for (let i = 0; i < bots.length; i++) {
-          const b = bots[i], away = Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > lim || Math.abs(b.vx) + Math.abs(b.vy) > 60;
+          const b = bots[i], away = b.hot || Math.abs(b.hx - b.x) + Math.abs(b.hy - b.y) > lim || Math.abs(b.vx) + Math.abs(b.vy) > 60;
           if (away !== !!pass) continue;
           ctx.fillRect(Math.round(b.x * dpr - s / 2), Math.round(b.y * dpr - s / 2), Math.round(s), Math.round(s));
         }
@@ -118,24 +119,26 @@ window.MBFooter = (function () {
       draw();
       if (visible && (moving || ptr.on)) raf = requestAnimationFrame(frame);
     }
-    /* hero only, once: the first time the canvas is on screen, start from a slightly exploded view and let it close up.
-       Each letter is spread about its own middle and every row about the word's middle line, so all rows and columns
-       stay straight; after a beat every bot springs home on the same curve, so the letters contract evenly and land aligned */
-    const EXPLODE = 0.22, HOLD = 0.22;
+    /* hero only, once: the first time the canvas is on screen, each letter starts as a small circular burst: every bot
+       pushed out from its letter's middle, along its own direction, by a slightly different amount. All of them orange
+       until they land; after a beat they spring home and the word closes up exactly */
+    const BURST = 0.9, JITTER = 0.5, HOLD = 0.22;    /* push in cells, +/- spread of that push, pause before closing */
     function popOut() {
       if (!fit || reduced || !bots.length) return;
       if (played && performance.now() - popAt > 400) return;   /* a re-layout in the opening moment replays it; later ones don't */
       if (!played) { played = true; popAt = performance.now(); }
-      const span = {}; let y0 = Infinity, y1 = -Infinity;
+      const box = {};
       bots.forEach(function (b) {
-        const s = span[b.g] || (span[b.g] = [Infinity, -Infinity]);
-        s[0] = Math.min(s[0], b.hx); s[1] = Math.max(s[1], b.hx); y0 = Math.min(y0, b.hy); y1 = Math.max(y1, b.hy);
+        const s = box[b.g] || (box[b.g] = [Infinity, -Infinity, Infinity, -Infinity]);
+        s[0] = Math.min(s[0], b.hx); s[1] = Math.max(s[1], b.hx); s[2] = Math.min(s[2], b.hy); s[3] = Math.max(s[3], b.hy);
       });
-      const cy = (y0 + y1) / 2;
       bots.forEach(function (b) {
-        const cx = (span[b.g][0] + span[b.g][1]) / 2;
-        b.x = cx + (b.hx - cx) * (1 + EXPLODE); b.y = cy + (b.hy - cy) * (1 + EXPLODE);
-        b.vx = 0; b.vy = 0; b.wait = HOLD;
+        const s = box[b.g], cx = (s[0] + s[1]) / 2, cy = (s[2] + s[3]) / 2;
+        let dx = b.hx - cx, dy = b.hy - cy, d = Math.hypot(dx, dy);
+        if (d < 1e-3) { const a = Math.random() * 6.2832; dx = Math.cos(a); dy = Math.sin(a); d = 1; }   /* the exact middle: any direction */
+        const r = BURST * pitch * (1 - JITTER / 2 + JITTER * Math.random());
+        b.x = b.hx + dx / d * r; b.y = b.hy + dy / d * r;
+        b.vx = 0; b.vy = 0; b.wait = HOLD; b.hot = true;
       });
       draw();
     }

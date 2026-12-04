@@ -125,17 +125,27 @@
     function load() {
       if (frame) return;
       frame = el('iframe', 'hero-live');
-      frame.src = 'demos/sandbox/index.html?embed&bg=%23F3F4F6';
+      frame.src = 'demos/sandbox/index.html?embed&bg=%23F3F4F6&v=20261203e';
       frame.title = 'The 3D simulator, running live';
       frame.addEventListener('load', function () { loaded = true; run(); });   /* messages sent before this were lost: send sleep or wake now */
       $('.scene-3d', stage).appendChild(frame);
     }
-    function goLive() {
+    /* two ways in, one loader. Quiet: the live simulator shows in the stage and the HUD counts, but the page stays in
+       its watching state ("Take control" still there, controls still hidden). Full: quiet, plus the controls. */
+    function goQuiet() {
       if (mode === 'live') return;
       mode = 'live';
       stage.classList.add('is-live');
-      go.hidden = true; liveBox.hidden = false; liveOnly.forEach(function (d) { d.hidden = false; });
+      liveOnly.forEach(function (d) { d.hidden = false; });
       paint(); run();
+    }
+    function goLive() {
+      goQuiet();
+      go.hidden = true; liveBox.hidden = false;
+    }
+    function whenLoaded(fn) {                       /* the frame, loaded now or when it finishes; never a second load */
+      if (!frame) load();
+      if (loaded) fn(); else frame.addEventListener('load', function () { setTimeout(fn, 400); }, { once: true });
     }
     window.addEventListener('message', function (e) {
       const m = e.data;
@@ -156,11 +166,15 @@
       $$('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === m.look)); });
     });
 
-    function takeControl() {
+    function takeControl() {                      /* the full controls; reuses a simulator already loaded quietly */
       takeOver();
       if (scene !== '3d') show('3d');
-      if (!frame) { load(); frame.addEventListener('load', function () { setTimeout(goLive, 400); }); }
-      else if (loaded) goLive();                  /* still loading: its load handler goes live */
+      whenLoaded(goLive);
+    }
+    function quietLive() {                        /* a word from the hero box: build it in 3D, controls stay away */
+      takeOver();                                 /* stops the 3D/2D switching */
+      if (scene !== '3d') show('3d');
+      whenLoaded(goQuiet);
     }
     go.addEventListener('click', takeControl);
 
@@ -178,8 +192,8 @@
       if (!w) return;
       heroWord.value = w; liveWord.value = w;      /* the two boxes say the same thing */
       wordNow = w; wordQueued = w;
-      takeControl();                               /* stops the switching, shows 3D, goes live if it isn't yet */
-      sendWord();                                  /* or waits for the frame to say it's running */
+      if (liveBox.hidden) quietLive(); else takeControl();   /* controls closed: watch it quietly. open: as before */
+      sendWord();                                /* or waits for the frame to say it's running */
     }
     [heroWord, liveWord].forEach(function (input) {   /* drop what it can't build as it's typed (CSS shows it upper case) */
       const strip = function (e) {

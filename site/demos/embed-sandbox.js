@@ -107,6 +107,65 @@
   function sleep() { asleep = true; }
   function wake() { if (!asleep) return; asleep = false; prev = 0; if (held) { var cb = held; held = null; raf(cb); } }
 
+  /* ---------- bigger words: two lines, and a pile that grows with the word ----------
+     The sandbox draws "Type something" on one line, 34 bots wide. Past about 5 letters the letters are scaled down
+     to fit, hit the 5-bot minimum height and run off both ends of the canvas, so a long word came out clipped and
+     mushy (MICROBOTS, SWARMROBOT). This swaps in the same drawing with a second line when that makes the letters
+     taller, and sizes the spares to the word. Everything after the target is the sandbox's own code. */
+  var WORD_SPARE_MIN = 90, WORD_SPARE_FRAC = 0.25, WORD_BOTS_MAX = 1400;     /* spares: 25% of the word, at least 90; word + spares <= 1,400 bots */
+  if (typeof SHAPES !== 'undefined' && SHAPES.text && typeof FACES !== 'undefined') {
+    SHAPES.text.make = function (t) {
+      var raw = (($('text').value || '').toUpperCase().replace(/\s+/g, ' ').trim()) || '123';
+      var PX = 12, W = 34, X0 = 15, Y0 = 14, DEPTH = 3, FONT = '"Arial Black", "Arial Bold", Arial, sans-serif';
+      var c = document.createElement('canvas'), g = c.getContext('2d', { willReadFrequently: true });
+      g.font = '900 100px ' + FONT;
+      var capRatio = (g.measureText('H').actualBoundingBoxAscent || 72) / 100;
+      function fit(lines) {                              /* tallest cap height (in bots) at which every line fits the width */
+        var hh = lines.length > 1 ? 9 : 15;              /* two lines of 9 + the 20-bot ceiling; one line of 15 as before */
+        for (; hh >= 3; hh--) {
+          g.font = '900 ' + (hh * PX / capRatio) + 'px ' + FONT;
+          var wide = 0; lines.forEach(function (s) { wide = Math.max(wide, g.measureText(s).width); });
+          if (wide <= W * PX) break;
+        }
+        return hh;
+      }
+      var lines = [raw], h = fit(lines);
+      if (raw.length > 3) {                              /* try splitting at the space nearest the middle, else the middle of the word */
+        var mid = raw.length / 2, cut = -1;
+        for (var k = 1; k < raw.length - 1; k++) if (raw[k] === ' ' && (cut < 0 || Math.abs(k - mid) < Math.abs(cut - mid))) cut = k;
+        var two = cut > 0 ? [raw.slice(0, cut), raw.slice(cut + 1)] : [raw.slice(0, Math.ceil(mid)), raw.slice(Math.ceil(mid))];
+        var h2 = fit(two);
+        if (h2 >= h + 2) { lines = two; h = h2; }
+      }
+      var rows = h * lines.length;
+      g.font = '900 ' + (h * PX / capRatio) + 'px ' + FONT; g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
+      c.width = W * PX; c.height = rows * PX;
+      g.font = '900 ' + (h * PX / capRatio) + 'px ' + FONT; g.fillStyle = '#000'; g.textBaseline = 'alphabetic';
+      lines.forEach(function (s, li) { g.fillText(s, (W * PX - g.measureText(s).width) / 2, (li + 1) * h * PX); });
+      var px = g.getImageData(0, 0, c.width, c.height).data;
+      for (var cx = 0; cx < W; cx++) for (var r = 0; r < rows; r++) {
+        var sx = Math.floor((cx + 0.5) * PX), sy = Math.floor((r + 0.5) * PX);
+        if (px[(sy * c.width + sx) * 4 + 3] < 110) continue;
+        for (var d = 0; d < DEPTH; d++) t[idx(X0 + cx, Y0 + d, rows - 1 - r)] = 1;
+      }
+      var linked = new Uint8Array(N), q = [];             /* parts that wouldn't touch the floor get a support column, as in the sandbox */
+      for (var i = 0; i < LAYER; i++) if (t[i]) { linked[i] = 1; q.push(i); }
+      for (var m = 0; m < q.length; m++) {
+        var ii = q[m], x = xOf(ii), y = yOf(ii), z = zOf(ii);
+        for (var f = 0; f < FACES.length; f++) { var a = x + FACES[f][0], b = y + FACES[f][1], e = z + FACES[f][2]; if (inG(a, b, e)) { var j = idx(a, b, e); if (t[j] && !linked[j]) { linked[j] = 1; q.push(j); } } }
+      }
+      var extra = new Uint8Array(N), cells = 0;
+      for (var n = 0; n < N; n++) if (t[n] && !linked[n] && (zOf(n) === 0 || !t[n - LAYER])) {
+        for (var u = n - LAYER; u >= 0 && !t[u]; u -= LAYER) extra[u] = 1;
+      }
+      for (var p = 0; p < N; p++) if (t[p] || extra[p]) cells++;
+      SHAPES.text.spares = Math.max(0, Math.min(Math.max(WORD_SPARE_MIN, Math.ceil(cells * WORD_SPARE_FRAC)), WORD_BOTS_MAX - cells));
+      SHAPES.text.text = '"' + lines.join(' / ') + '", ' + h + ' bots tall' + (lines.length > 1 ? ' a line' : '') + '.';
+      SHAPES.text.cut = [X0 + 11, X0 + 23, 0, NY, Math.floor(rows / 2), NZ];
+      return extra;
+    };
+  }
+
   /* ---------- the director: build, cut, repair, next shape, until someone takes over ---------- */
   var LIST = (Q.get('list') || 'arch,dome,bridge,spiral').split(',');
   var at = 0, auto = true, phase = 'build', wait = 0, lastStep = -1;

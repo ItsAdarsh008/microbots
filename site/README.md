@@ -48,7 +48,7 @@ in `linking/sandbox/index.html` too, so the refresh below keeps it; a seeded run
 ```bash
 git show main:linking/sandbox/index.html > site/demos/sandbox/index.html
 printf '
-<script src="../embed-sandbox.js"></script>
+<script src="../embed-sandbox.js?v=20261203e"></script>
 ' >> site/demos/sandbox/index.html
 
 for f in npa.js target.js weights/ours.js; do

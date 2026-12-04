@@ -22,12 +22,12 @@ window.MBFooter = (function () {
     t: ['....', '.X..', '.X..', 'XXXX', '.X..', '.X..', '.X..', '.X..', '..XX'],
     s: ['.....', '.....', '.....', '.XXXX', 'X....', '.XXX.', '....X', '....X', 'XXXX.']
   };
-  function cells(word) {                       /* [[col, row], ...] and the word's width in cells */
-    const out = []; let x = 0;
+  function cells(word) {                       /* [[col, row, letter], ...] and the word's width in cells */
+    const out = []; let x = 0, n = 0;
     for (const ch of word) {
       const g = G[ch];
-      for (let r = 0; r < 9; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === 'X') out.push([x + c, r]);
-      x += g[0].length + 2;
+      for (let r = 0; r < 9; r++) for (let c = 0; c < g[r].length; c++) if (g[r][c] === 'X') out.push([x + c, r, n]);
+      x += g[0].length + 2; n++;
     }
     return { cells: out, w: x - 2 };
   }
@@ -48,7 +48,8 @@ window.MBFooter = (function () {
         const f = fit.getBoundingClientRect();
         lines = ['microbots']; parts = lines.map(cells); cols = parts[0].w;
         pitch = f.width / cols;
-        ox = f.left - box.left + 0.5 * pitch; oy = f.top - box.top + (f.height - 9 * pitch) / 2 + 0.5 * pitch;
+        /* the first bot's left edge sits on the h1's left edge (bots are 0.8 pitch wide), in line with the claim below */
+        ox = f.left - box.left + 0.4 * pitch; oy = f.top - box.top + (f.height - 9 * pitch) / 2 + 0.5 * pitch;
         rows = box.height / pitch;
       } else {
         lines = box.width < 640 ? ['micro', 'bots'] : ['microbots'];
@@ -62,12 +63,12 @@ window.MBFooter = (function () {
       canvas.width = W; canvas.height = H;
       const homes = [];
       parts.forEach(function (p, li) {
-        p.cells.forEach(function (c) { homes.push([ox + c[0] * pitch, oy + (c[1] + li * 11) * pitch]); });
+        p.cells.forEach(function (c) { homes.push([ox + c[0] * pitch, oy + (c[1] + li * 11) * pitch, li * 100 + c[2]]); });
       });
       bots = homes.map(function (h, i) {
         const old = bots[i];
         return {
-          hx: h[0], hy: h[1], vx: 0, vy: 0,
+          hx: h[0], hy: h[1], g: h[2], vx: 0, vy: 0,
           x: old && started ? old.x : Math.random() * box.width,
           y: old && started ? old.y : rows * pitch * (0.15 + 0.85 * Math.random()),
           wait: h[0] / box.width * 0.9 + Math.random() * 0.25                /* assemble left to right */
@@ -117,16 +118,24 @@ window.MBFooter = (function () {
       draw();
       if (visible && (moving || ptr.on)) raf = requestAnimationFrame(frame);
     }
-    /* hero only, once: the first time the canvas is on screen, nudge every bot just over half a cell off home (drawn orange) and let the spring pull it back */
+    /* hero only, once: the first time the canvas is on screen, start from a slightly exploded view and let it close up.
+       Each letter is spread about its own middle and every row about the word's middle line, so all rows and columns
+       stay straight; after a beat every bot springs home on the same curve, so the letters contract evenly and land aligned */
+    const EXPLODE = 0.22, HOLD = 0.22;
     function popOut() {
       if (!fit || reduced || !bots.length) return;
       if (played && performance.now() - popAt > 400) return;   /* a re-layout in the opening moment replays it; later ones don't */
       if (!played) { played = true; popAt = performance.now(); }
-      const w = W / dpr || 1;
+      const span = {}; let y0 = Infinity, y1 = -Infinity;
       bots.forEach(function (b) {
-        const a = Math.random() * 6.2832, r = (0.55 + 0.35 * Math.random()) * pitch;   /* just off home: still reads as the word, still drawn orange */
-        b.x = b.hx + Math.cos(a) * r; b.y = b.hy + Math.sin(a) * r;
-        b.wait = b.hx / w * 0.12 + Math.random() * 0.06;            /* short left-to-right ripple, under 0.2s */
+        const s = span[b.g] || (span[b.g] = [Infinity, -Infinity]);
+        s[0] = Math.min(s[0], b.hx); s[1] = Math.max(s[1], b.hx); y0 = Math.min(y0, b.hy); y1 = Math.max(y1, b.hy);
+      });
+      const cy = (y0 + y1) / 2;
+      bots.forEach(function (b) {
+        const cx = (span[b.g][0] + span[b.g][1]) / 2;
+        b.x = cx + (b.hx - cx) * (1 + EXPLODE); b.y = cy + (b.hy - cy) * (1 + EXPLODE);
+        b.vx = 0; b.vy = 0; b.wait = HOLD;
       });
       draw();
     }

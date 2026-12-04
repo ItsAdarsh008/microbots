@@ -17,7 +17,7 @@ Use a local server rather than opening `index.html` from disk: the live simulato
 
 | Path | What it is |
 | --- | --- |
-| `index.html` | The page. Hero, simulator sections and the first-job section are written here. |
+| `index.html` | The page. Hero, simulator sections and the first-job section are written here. Its CSS and JS links end in `?v=YYYYMMDD`: bump it when you change those files, or browsers keep serving their cached copies. |
 | `js/content.js` | **All lab-notebook entries and the reading list.** Add a milestone by adding one object; the file's header explains the fields. |
 | `js/site.js` | Runs the hero (which switches between the 3D simulator and the 2D swarm), the lizard, playback and the carrying story, and builds the notebook. |
 | `js/transport.js` | The first-job animations: five scenes (carry, a bot dies, mixed sizes, odd shapes, swapping out to charge) on one stage. The page changes scene as you scroll. Scripted concepts, not simulations. |

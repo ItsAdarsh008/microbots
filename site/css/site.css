@@ -157,13 +157,19 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .hero[data-scene="2d"] .controls-live, .hero[data-scene="2d"] .live-only { display: none; }
 .hero-claim { margin-top: clamp(14px, 2.4vh, 24px); font-size: clamp(26px, 3vw, 44px); font-weight: 600; line-height: 1.12; letter-spacing: -0.02em; }
 .hero-claim span { background: var(--ink); color: var(--paper); padding: 0.06em 0.3em 0.1em; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-.hero-rule { margin-top: 16px; max-width: 420px; }
-.rule-steps { display: flex; align-items: flex-end; gap: 26px; margin: 0; padding: 0; list-style: none; }
-.rule-steps li { display: grid; gap: 6px; align-content: end; justify-items: start; }
-.rule-steps svg { display: block; height: 32px; width: auto; }
-.rule-steps svg.arch { height: 28px; }
-.rule-n { font-size: 12px; line-height: 1; color: var(--fg2); white-space: nowrap; }
-.rule-n b { font-family: var(--unit); font-variation-settings: "ELGR" 1, "ELSH" 2; font-weight: 350; font-size: 20px; line-height: 0.9; color: var(--fg); margin-right: 1px; }
+/* under the claim: a word for the 3D swarm to build, then three loops of what else it does (js/hero-icons.js),
+   each a link down to its section. The copy lets the pointer through to the simulator; these take it back. */
+.hero-rule { display: grid; justify-items: start; gap: 10px; width: max-content; margin-top: 18px; }
+.hero-word, .feats a { pointer-events: auto; }
+.hero-word input { width: 124px; }
+.hero-word input:focus, .hero-word input:focus + .chip { border-color: var(--ink); }
+.hero-word input:focus-visible { outline: 0; }
+.hero-word:has(input:focus) { outline: 2px solid var(--acc); outline-offset: 2px; border-radius: 8px; }
+.feats { display: flex; gap: 22px; }
+.feats a { display: flex; align-items: center; gap: 6px; text-decoration: none; font-size: 13px; font-weight: 500; line-height: 1; color: var(--ink-2); }
+.feats canvas { width: 44px; height: 44px; }
+.feats a:hover { color: var(--ink); }
+.feats a:hover span { text-decoration: underline; text-decoration-thickness: 1px; }
 .hero-dock {
   position: absolute; left: var(--gutter); right: var(--gutter); bottom: clamp(14px, 3.2vh, 30px);
   display: flex; justify-content: space-between; align-items: flex-end; gap: 20px 40px; pointer-events: none;
@@ -181,7 +187,8 @@ h3 { font-size: clamp(22px, 2.2vw, 28px); font-weight: 600; line-height: 1.15; l
 .controls-live .row { justify-content: flex-end; }
 .word { display: inline-flex; }
 .word input { width: 118px; padding: 6px 10px; font-size: 14.5px; border: 1px solid var(--mid); border-right: 0; border-radius: 6px 0 0 6px; background: var(--paper); }
-.word input::placeholder { color: var(--ink-2); }
+.word input::placeholder { color: var(--ink-2); text-transform: none; }
+.word input { text-transform: uppercase; }                 /* what the simulator builds */
 .word .chip { border-radius: 0 6px 6px 0; }
 
 /* ================================ heal ================================ */

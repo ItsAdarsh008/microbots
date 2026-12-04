@@ -37,8 +37,8 @@
     const doing = $('#hud-doing'), shape = $('#hud-shape'), botsN = $('#hud-bots'), liveOnly = $$('.live-only', hero), bar = $('.switch-bar', hero);
     const desktop = window.matchMedia('(pointer: fine)').matches && window.innerWidth >= 900;
     const DUR = { '3d': 12000, '2d': 10600 };
-    let frame = null, mode = 'clip', visible = true;
-    let scene = '3d', auto = !reduced, timer = 0, shapeNow = '';
+    let frame = null, mode = 'clip', visible = true, loaded = false, ready = false;
+    let scene = '3d', auto = !reduced, timer = 0, shapeNow = '', wordNow = '', wordQueued = '';
     let flat = null, last3d = null;
 
     /* ---- the 2D scene: recorded swarm, drawn as bots on the same floor ---- */
@@ -69,7 +69,8 @@
         botsN.textContent = '256'; doing.textContent = 'shape'; shape.textContent = shapeNow || 'Star';
       } else if (mode === 'live' && last3d) {
         botsN.textContent = last3d.bots.toLocaleString();
-        doing.textContent = (last3d.title || 'building').replace(/ \(.*$/, '').toLowerCase(); shape.textContent = BUILD[last3d.shape] || last3d.shape;
+        doing.textContent = (last3d.title || 'building').replace(/ \(.*$/, '').toLowerCase();
+        shape.textContent = last3d.shape === 'text' && wordNow ? wordNow : BUILD[last3d.shape] || last3d.shape;
       } else {
         botsN.textContent = '902'; doing.textContent = 'shape'; shape.textContent = 'Arch';
       }
@@ -126,7 +127,7 @@
       frame = el('iframe', 'hero-live');
       frame.src = 'demos/sandbox/index.html?embed&bg=%23F3F4F6';
       frame.title = 'The 3D simulator, running live';
-      frame.addEventListener('load', run);         /* messages sent before this were lost: send sleep or wake now */
+      frame.addEventListener('load', function () { loaded = true; run(); });   /* messages sent before this were lost: send sleep or wake now */
       $('.scene-3d', stage).appendChild(frame);
     }
     function goLive() {
@@ -143,6 +144,7 @@
       if (m.state === 'touched') return takeOver();
       if (m.state === 'failed') { mode = 'failed'; go.hidden = true; return; }
       if (m.state === 'ready') run();            /* a sleep sent before it had loaded was lost: tell it again */
+      if (!ready) { ready = true; sendWord(); }  /* it's running: a word typed while it loaded can go now */
       if (mode !== 'live') return;
       last3d = m;
       if (scene !== '3d') return;
@@ -154,26 +156,65 @@
       $$('[data-look]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.look === m.look)); });
     });
 
-    go.addEventListener('click', function () {
+    function takeControl() {
       takeOver();
       if (scene !== '3d') show('3d');
       if (!frame) { load(); frame.addEventListener('load', function () { setTimeout(goLive, 400); }); }
-      else goLive();
+      else if (loaded) goLive();                  /* still loading: its load handler goes live */
+    }
+    go.addEventListener('click', takeControl);
+
+    /* a word to build, from the box under the claim or the one in the live controls. The simulator draws it in
+       Arial Black, upper case, at most 10 characters: keep to letters, digits and a few signs that read as bots */
+    const heroWord = $('#hero-word-in'), liveWord = $('#word');
+    function stripWord(s) { return String(s || '').normalize('NFD').replace(/[^A-Za-z0-9 !?&+#-]/g, ''); }   /* é -> e: the accent splits off and goes */
+    function cleanWord(s) { return stripWord(s).toUpperCase().replace(/\s+/g, ' ').slice(0, 10); }
+    function sendWord() {
+      if (!wordQueued || !ready) return;
+      send('text', wordQueued); wordQueued = '';
+    }
+    function buildWord(raw) {
+      const w = cleanWord(raw).trim();
+      if (!w) return;
+      heroWord.value = w; liveWord.value = w;      /* the two boxes say the same thing */
+      wordNow = w; wordQueued = w;
+      takeControl();                               /* stops the switching, shows 3D, goes live if it isn't yet */
+      sendWord();                                  /* or waits for the frame to say it's running */
+    }
+    [heroWord, liveWord].forEach(function (input) {   /* drop what it can't build as it's typed (CSS shows it upper case) */
+      const strip = function (e) {
+        if (e.isComposing) return;                   /* a phone keyboard mid-word: wait for compositionend */
+        const v = stripWord(input.value);
+        if (v === input.value) return;
+        const at = Math.max(0, input.selectionStart - (input.value.length - v.length));
+        input.value = v; input.setSelectionRange(at, at);
+      };
+      input.addEventListener('input', strip);
+      input.addEventListener('compositionend', strip);
+    });
+    $('#hero-word').addEventListener('submit', function (e) {
+      e.preventDefault();
+      buildWord(heroWord.value);
+      if (window.matchMedia('(pointer: coarse)').matches) heroWord.blur();   /* put the phone keyboard away */
     });
     function drive(sel, key, cmd) {
       $$(sel).forEach(function (b) { b.addEventListener('click', function () { takeOver(); send(cmd, b.dataset[key]); }); });
     }
     drive('[data-shape]', 'shape', 'shape'); drive('[data-brain]', 'brain', 'brain'); drive('[data-look]', 'look', 'look');
     $('#knock').addEventListener('click', function () { takeOver(); send('cut'); });
-    $('#word-form').addEventListener('submit', function (e) {
-      e.preventDefault(); takeOver();
-      const w = $('#word').value.trim();
-      if (w) send('text', w);
-    });
+    $('#word-form').addEventListener('submit', function (e) { e.preventDefault(); buildWord(liveWord.value); });
 
     /* the clip is a recording of this same simulator. The live one only loads when someone asks for it ("Take control"):
        loading it in the background to test the machine cost seconds of the page's main thread just as people start scrolling */
     paint(); run(); schedule();
+  }
+
+  /* the three loops under the claim (js/hero-icons.js): one animation loop for all three, only while the hero shows */
+  function wireIcons() {
+    const cs = $$('.feats canvas[data-icon]');
+    if (!cs.length || !window.MBIcons) return;
+    const icons = window.MBIcons.mount(cs);
+    onScreen($('#build'), function (v) { icons.setPaused(!v); });
   }
 
   /* ================================================================ lizard */
@@ -522,6 +563,7 @@
   renderNotebook();
   renderResearch();
   wireHero();
+  wireIcons();
   wireLizard();
   wireVideos();
   wireSwarms();
